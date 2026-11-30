@@ -71,4 +71,21 @@
       }
     </button>
   </form>
+
+  <div class="demo-login-section">
+    <span class="demo-login-label">Quick fill credentials</span>
+    <div class="demo-login-actions">
+      @for (preset of demoPresets; track preset.label) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="demo-login-button"
+          [disabled]="isSubmitting()"
+          (click)="fillDemoCredentials(preset)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+  </div>
 </mat-card>

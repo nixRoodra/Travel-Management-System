@@ -12,6 +12,30 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { extractApiErrorMessage } from '../../../shared/utilities/http-error.util';
 
+export interface DemoCredentialPreset {
+  readonly label: string;
+  readonly email: string;
+  readonly password: string;
+}
+
+const DEMO_CREDENTIAL_PRESETS: readonly DemoCredentialPreset[] = [
+  {
+    label: 'Login as Employee',
+    email: 'raj@tms.com',
+    password: 'Password@Emp',
+  },
+  {
+    label: 'Manager',
+    email: 'RahulShah@gmail.com',
+    password: 'Password@Manager',
+  },
+  {
+    label: 'Finance',
+    email: 'RAMFIN@GMAIL.COM',
+    password: 'Password@Fin',
+  },
+];
+
 @Component({
   selector: 'app-login-page',
   standalone: true,
@@ -38,6 +62,7 @@ export class LoginPage {
   protected readonly hidePassword = signal(true);
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly demoPresets = DEMO_CREDENTIAL_PRESETS;
 
   protected readonly loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
@@ -46,6 +71,16 @@ export class LoginPage {
 
   protected togglePasswordVisibility(): void {
     this.hidePassword.update((hidden) => !hidden);
+  }
+
+  protected fillDemoCredentials(preset: DemoCredentialPreset): void {
+    this.errorMessage.set(null);
+    this.loginForm.setValue({
+      email: preset.email,
+      password: preset.password,
+    });
+    this.loginForm.markAsDirty();
+    this.loginForm.updateValueAndValidity();
   }
 
   protected onSubmit(): void {
