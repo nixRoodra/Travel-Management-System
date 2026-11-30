@@ -76,3 +76,27 @@
     gap: var(--tms-space-2);
   }
 }
+
+.demo-login-section {
+  margin-top: var(--tms-space-5);
+  padding-top: var(--tms-space-4);
+  border-top: 1px solid var(--tms-border-subtle);
+}
+
+.demo-login-label {
+  display: block;
+  margin-bottom: var(--tms-space-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tms-text-muted);
+}
+
+.demo-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tms-space-2);
+}
+
+.demo-login-button {
+  flex: 1 1 auto;
+}

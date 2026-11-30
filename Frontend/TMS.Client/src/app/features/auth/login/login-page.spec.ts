@@ -107,4 +107,42 @@ describe('LoginPage', () => {
     expect(alertEl).not.toBeNull();
     expect(alertEl.textContent).toContain('Invalid email or password.');
   });
+
+  it('fills dummy email and password when clicking role quick-fill buttons', async () => {
+    const fixture = setup();
+    await fixture.whenStable();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('.demo-login-button'),
+    ) as HTMLButtonElement[];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Login as Employee',
+      'Manager',
+      'Finance',
+    ]);
+
+    const component = fixture.componentInstance as unknown as {
+      loginForm: { getRawValue: () => { email: string; password: string } };
+    };
+
+    buttons[0].click();
+    expect(component.loginForm.getRawValue()).toEqual({
+      email: 'employee@company.com',
+      password: 'Password123!',
+    });
+
+    buttons[1].click();
+    expect(component.loginForm.getRawValue()).toEqual({
+      email: 'manager@company.com',
+      password: 'Password123!',
+    });
+
+    buttons[2].click();
+    expect(component.loginForm.getRawValue()).toEqual({
+      email: 'finance@company.com',
+      password: 'Password123!',
+    });
+
+    expect(loginSpy).not.toHaveBeenCalled();
+  });
 });
