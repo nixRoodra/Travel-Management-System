@@ -8,7 +8,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { ThemeService } from '../../../core/services/theme.service';
+import { ThemeAccent, ThemeService } from '../../../core/services/theme.service';
 import { UserRole } from '../../../shared/models/role.model';
 import { resolveRouteOrientation } from '../../navigation.config';
 
@@ -30,6 +30,13 @@ import { resolveRouteOrientation } from '../../navigation.config';
 export class TopToolbar {
   private readonly router = inject(Router);
   protected readonly themeService = inject(ThemeService);
+
+  protected readonly accentOptions: ReadonlyArray<{ id: ThemeAccent; label: string; color: string }> =
+    [
+      { id: 'teal', label: 'Teal', color: '#0d9488' },
+      { id: 'blue', label: 'Blue', color: '#2563eb' },
+      { id: 'orange', label: 'Orange', color: '#ea580c' },
+    ];
 
   readonly isHandset = input<boolean>(false);
   readonly userName = input.required<string>();

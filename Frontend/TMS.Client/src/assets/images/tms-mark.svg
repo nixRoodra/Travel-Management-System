@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190">
+  <defs>
+    <linearGradient id="ribbon1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="50%" stop-color="#6485E8"/>
+      <stop offset="100%" stop-color="#42C6C1"/>
+    </linearGradient>
+    <linearGradient id="ribbon2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#42C6C1"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M27 36 L70 146 Q75 159 82 143 L109 78 Q115 63 122 78 L151 143 Q158 159 164 144 L197 36"
+        fill="none" stroke="url(#ribbon1)"
+        stroke-width="16" stroke-linecap="round"
+        stroke-linejoin="round"/>
+
+  <path d="M40 35 L77 119 Q83 133 90 117 L112 69"
+        fill="none" stroke="#D6D9FF"
+        stroke-width="4" stroke-linecap="round"
+        opacity=".8"/>
+
+  <path d="M119 99 L148 148 Q155 160 162 144 L185 81"
+        fill="none" stroke="url(#ribbon2)"
+        stroke-width="6" stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>

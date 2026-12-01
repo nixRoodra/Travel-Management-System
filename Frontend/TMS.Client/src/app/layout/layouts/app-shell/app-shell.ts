@@ -1,10 +1,13 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
+  OnInit,
   computed,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -27,13 +30,19 @@ import { NAV_SECTIONS } from '../../navigation.config';
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
-export class AppShell {
+export class AppShell implements OnInit {
+  readonly autoCollapseDelayMs = input<number>(2500);
+
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly sidenav = viewChild(MatSidenav);
+  private autoCollapseTimer: ReturnType<typeof setTimeout> | null = null;
+  private isSidenavHovered = false;
+  private hasManualToggle = false;
 
   protected readonly navSections = NAV_SECTIONS;
 
@@ -57,24 +66,62 @@ export class AppShell {
     () => !this.isHandset() && this.desktopNavCollapsed() && !this.desktopNavHoverExpanded(),
   );
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearAutoCollapseTimer());
+  }
+
+  ngOnInit(): void {
+    this.scheduleAutoCollapse();
+  }
+
   protected onMenuToggle(): void {
     if (this.isHandset()) {
       this.sidenav()?.toggle();
       return;
     }
+    this.hasManualToggle = true;
+    this.clearAutoCollapseTimer();
     this.desktopNavHoverExpanded.set(false);
     this.desktopNavCollapsed.update((collapsed) => !collapsed);
   }
 
   protected onSidenavMouseEnter(): void {
+    this.isSidenavHovered = true;
+    this.clearAutoCollapseTimer();
     if (!this.isHandset() && this.desktopNavCollapsed()) {
       this.desktopNavHoverExpanded.set(true);
     }
   }
 
   protected onSidenavMouseLeave(): void {
+    this.isSidenavHovered = false;
     if (this.desktopNavHoverExpanded()) {
       this.desktopNavHoverExpanded.set(false);
+      return;
+    }
+    if (!this.isHandset() && !this.hasManualToggle && !this.desktopNavCollapsed()) {
+      this.scheduleAutoCollapse();
+    }
+  }
+
+  private scheduleAutoCollapse(): void {
+    this.clearAutoCollapseTimer();
+    if (this.hasManualToggle) {
+      return;
+    }
+    this.autoCollapseTimer = setTimeout(() => {
+      this.autoCollapseTimer = null;
+      if (!this.isHandset() && !this.isSidenavHovered && !this.hasManualToggle) {
+        this.desktopNavCollapsed.set(true);
+        this.cdr.markForCheck();
+      }
+    }, this.autoCollapseDelayMs());
+  }
+
+  private clearAutoCollapseTimer(): void {
+    if (this.autoCollapseTimer !== null) {
+      clearTimeout(this.autoCollapseTimer);
+      this.autoCollapseTimer = null;
     }
   }
 

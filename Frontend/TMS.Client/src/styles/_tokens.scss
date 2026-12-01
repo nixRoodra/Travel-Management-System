@@ -1,4 +1,4 @@
-// Corporate Design Tokens for TMS Portal (Cobalt-Slate Light & Dark)
+// Enterprise Design Tokens for TMS (Abstract Contemporary Identity — Light & Dark)
 
 :root {
   // Layout dimensions
@@ -6,27 +6,34 @@
   --tms-toolbar-height: 64px;
   --tms-content-max-width: 1400px;
 
-  // Light 60/30/10 neutral surface palette
-  --tms-bg-canvas: #f8fafc;
+  // Light neutral surface palette
+  --tms-bg-canvas: #f5f6fa;
   --tms-bg-surface: #ffffff;
-  --tms-bg-subtle: #f1f5f9;
-  --tms-bg-hover: #f1f5f9;
+  --tms-bg-subtle: #eef1f7;
+  --tms-bg-hover: #eef1f7;
 
   // Borders & dividers
-  --tms-border-subtle: #e2e8f0;
-  --tms-border-strong: #cbd5e1;
+  --tms-border-subtle: #e5e7eb;
+  --tms-border-strong: #d1d5db;
 
   // Typography hierarchy
-  --tms-text-primary: #0f172a;
+  --tms-text-primary: #172033;
   --tms-text-secondary: #475569;
   --tms-text-muted: #64748b;
 
-  // Brand / accent (Cobalt-Blue)
-  --tms-brand-primary: #1d4ed8;
-  --tms-brand-primary-hover: #1e40af;
-  --tms-brand-primary-soft: #eff6ff;
-  --tms-brand-primary-border: #bfdbfe;
-  --tms-nav-active-fg: #1d4ed8;
+  // Brand / accent (Teal · Navy · Soft Violet)
+  --tms-brand-navy: #111827;
+  --tms-brand-navy-secondary: #17243b;
+  --tms-brand-primary: #0d9488;
+  --tms-brand-primary-hover: #0f766e;
+  --tms-brand-primary-soft: rgba(13, 148, 136, 0.1);
+  --tms-brand-primary-border: rgba(13, 148, 136, 0.28);
+  --tms-brand-violet-soft: #a78bfa;
+  --tms-brand-teal: #42c6c1;
+  --tms-nav-active-fg: #0f766e;
+  --tms-nav-accent: #42c6c1;
+  --tms-nav-accent-soft: rgba(66, 198, 193, 0.14);
+  --tms-nav-accent-fg: #5eead4;
 
   // Destructive tokens
   --tms-danger-bg: #fee2e2;
@@ -34,9 +41,9 @@
   --tms-danger-border: #fecaca;
   --tms-danger-solid: #dc2626;
 
-  // Elevation (subtle enterprise shadows)
-  --tms-shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
-  --tms-shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  // Elevation (restrained enterprise shadows)
+  --tms-shadow-xs: 0 1px 2px 0 rgb(17 24 39 / 0.04);
+  --tms-shadow-sm: 0 1px 3px 0 rgb(17 24 39 / 0.05), 0 1px 2px -1px rgb(17 24 39 / 0.03);
 
   // 4px spacing scale (with --tms-space-3 and --tms-space-5 compatibility)
   --tms-space-1: 4px;
@@ -60,15 +67,15 @@
 }
 
 html[data-theme='dark'] {
-  // Dark 60/30/10 neutral surface palette
-  --tms-bg-canvas: #0b1120;
-  --tms-bg-surface: #111827;
-  --tms-bg-subtle: #1e293b;
-  --tms-bg-hover: #263348;
+  // Dark neutral surface palette (Deep Navy / Secondary Navy)
+  --tms-bg-canvas: #111827;
+  --tms-bg-surface: #17243b;
+  --tms-bg-subtle: #1e2d47;
+  --tms-bg-hover: #243654;
 
   // Borders & dividers
-  --tms-border-subtle: #1e293b;
-  --tms-border-strong: #334155;
+  --tms-border-subtle: #24344f;
+  --tms-border-strong: #334768;
 
   // Typography hierarchy
   --tms-text-primary: #f8fafc;
@@ -76,11 +83,15 @@ html[data-theme='dark'] {
   --tms-text-muted: #94a3b8;
 
   // Brand / accent
-  --tms-brand-primary: #3b82f6;
-  --tms-brand-primary-hover: #60a5fa;
-  --tms-brand-primary-soft: rgba(59, 130, 246, 0.16);
-  --tms-brand-primary-border: rgba(59, 130, 246, 0.35);
-  --tms-nav-active-fg: #93c5fd;
+  --tms-brand-navy: #111827;
+  --tms-brand-navy-secondary: #17243b;
+  --tms-brand-primary: #42c6c1;
+  --tms-brand-primary-hover: #5eead4;
+  --tms-brand-primary-soft: rgba(66, 198, 193, 0.16);
+  --tms-brand-primary-border: rgba(66, 198, 193, 0.35);
+  --tms-brand-violet-soft: #a78bfa;
+  --tms-brand-teal: #42c6c1;
+  --tms-nav-active-fg: #5eead4;
 
   // Destructive tokens
   --tms-danger-bg: rgba(127, 29, 29, 0.35);
@@ -91,4 +102,42 @@ html[data-theme='dark'] {
   // Elevation (dark-mode depth)
   --tms-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.35);
   --tms-shadow-sm: 0 2px 6px 0 rgb(0 0 0 / 0.45), 0 1px 2px -1px rgb(0 0 0 / 0.35);
+}
+
+html[data-accent='blue'] {
+  --tms-brand-primary: #2563eb;
+  --tms-brand-primary-hover: #1d4ed8;
+  --tms-brand-primary-soft: rgba(37, 99, 235, 0.1);
+  --tms-brand-primary-border: rgba(37, 99, 235, 0.28);
+  --tms-nav-active-fg: #1d4ed8;
+  --tms-nav-accent: #60a5fa;
+  --tms-nav-accent-soft: rgba(96, 165, 250, 0.16);
+  --tms-nav-accent-fg: #93c5fd;
+}
+
+html[data-theme='dark'][data-accent='blue'] {
+  --tms-brand-primary: #60a5fa;
+  --tms-brand-primary-hover: #93c5fd;
+  --tms-brand-primary-soft: rgba(96, 165, 250, 0.18);
+  --tms-brand-primary-border: rgba(96, 165, 250, 0.35);
+  --tms-nav-active-fg: #93c5fd;
+}
+
+html[data-accent='orange'] {
+  --tms-brand-primary: #ea580c;
+  --tms-brand-primary-hover: #c2410c;
+  --tms-brand-primary-soft: rgba(234, 88, 12, 0.1);
+  --tms-brand-primary-border: rgba(234, 88, 12, 0.28);
+  --tms-nav-active-fg: #c2410c;
+  --tms-nav-accent: #fb923c;
+  --tms-nav-accent-soft: rgba(251, 146, 60, 0.16);
+  --tms-nav-accent-fg: #fdba74;
+}
+
+html[data-theme='dark'][data-accent='orange'] {
+  --tms-brand-primary: #fb923c;
+  --tms-brand-primary-hover: #fdba74;
+  --tms-brand-primary-soft: rgba(251, 146, 60, 0.18);
+  --tms-brand-primary-border: rgba(251, 146, 60, 0.35);
+  --tms-nav-active-fg: #fdba74;
 }

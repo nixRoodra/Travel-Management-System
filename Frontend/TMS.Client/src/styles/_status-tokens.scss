@@ -9,9 +9,9 @@
   --tms-status-draft-border: #cbd5e1;
 
   // Info / Submitted
-  --tms-status-submitted-bg: #eff6ff;
-  --tms-status-submitted-fg: #1d4ed8;
-  --tms-status-submitted-border: #bfdbfe;
+  --tms-status-submitted-bg: rgba(13, 148, 136, 0.12);
+  --tms-status-submitted-fg: #0f766e;
+  --tms-status-submitted-border: rgba(13, 148, 136, 0.32);
 
   // Warning / Pending states (Manager Approval, Finance Approval, Payment)
   --tms-status-pending-bg: #fef3c7;

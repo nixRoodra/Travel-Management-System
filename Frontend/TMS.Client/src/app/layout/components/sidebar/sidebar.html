@@ -1,12 +1,12 @@
 <div class="sidebar-container" [class.sidebar-container--collapsed]="collapsed()">
   <div class="brand-header">
     <div class="brand-mark" aria-hidden="true">
-      <mat-icon>flight_takeoff</mat-icon>
+      <img class="brand-logo" src="assets/images/tms-mark.svg" alt="" />
     </div>
     @if (!collapsed()) {
       <div class="brand-text">
-        <span class="brand-name">TMS Portal</span>
-        <span class="brand-subtitle">Enterprise Travel &amp; Expenses</span>
+        <span class="brand-name">TMS</span>
+        <span class="brand-subtitle">Travel Management System</span>
       </div>
     }
   </div>
@@ -46,14 +46,31 @@
 
   <div class="sidebar-footer">
     <div
-      class="workspace-badge"
-      [matTooltip]="collapsed() ? currentRole() + ' Workspace' : ''"
+      class="sidebar-user-card"
+      [matTooltip]="collapsed() ? (userName() || currentRole() + ' Workspace') + ' · ' + currentRole() : ''"
       matTooltipPosition="right"
     >
-      <mat-icon class="workspace-icon" aria-hidden="true">{{ workspaceIcon() }}</mat-icon>
+      <span class="sidebar-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
       @if (!collapsed()) {
-        <span class="workspace-label">{{ currentRole() }} Workspace</span>
+        <div class="sidebar-user-meta">
+          <span class="sidebar-user-name">{{ userName() || currentRole() + ' Workspace' }}</span>
+          <span class="sidebar-user-role">{{ currentRole() }}</span>
+        </div>
       }
     </div>
+
+    <button
+      type="button"
+      class="sidebar-signout-btn"
+      aria-label="Sign out"
+      [matTooltip]="collapsed() ? 'Sign out' : ''"
+      matTooltipPosition="right"
+      (click)="onLogout()"
+    >
+      <mat-icon aria-hidden="true">logout</mat-icon>
+      @if (!collapsed()) {
+        <span>Sign out</span>
+      }
+    </button>
   </div>
 </div>

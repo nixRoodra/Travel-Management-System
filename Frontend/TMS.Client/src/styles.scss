@@ -134,9 +134,9 @@ table.mat-mdc-table {
 
   &.tms-snackbar-info {
     @include mat.snack-bar-overrides((
-      container-color: #0f172a,
-      supporting-text-color: #f8fafc,
-      button-color: #93c5fd,
+      container-color: #111827,
+      supporting-text-color: #f5f6fa,
+      button-color: #a78bfa,
       container-shape: 8px,
       supporting-text-size: 0.875rem,
       supporting-text-weight: 400,
@@ -144,7 +144,7 @@ table.mat-mdc-table {
     ));
 
     .mdc-snackbar__surface {
-      border: 1px solid #1e293b;
+      border: 1px solid #17243b;
     }
   }
 }
@@ -177,13 +177,13 @@ html[data-theme='dark'] {
 
     &.tms-snackbar-info {
       @include mat.snack-bar-overrides((
-        container-color: #1e293b,
-        supporting-text-color: #f8fafc,
-        button-color: #93c5fd,
+        container-color: #17243b,
+        supporting-text-color: #f5f6fa,
+        button-color: #a78bfa,
       ));
 
       .mdc-snackbar__surface {
-        border: 1px solid #334155;
+        border: 1px solid #24344f;
       }
     }
   }
@@ -232,4 +232,26 @@ html[data-theme='dark'] {
   line-height: 1;
   overflow: visible;
   flex-shrink: 0;
+}
+
+.sidebar-container {
+  --mat-list-list-item-label-text-color: #cbd5e1;
+  --mat-list-list-item-hover-label-text-color: #f8fafc;
+  --mat-list-list-item-focus-label-text-color: #f8fafc;
+  --mat-list-list-item-leading-icon-color: #94a3b8;
+  --mat-list-list-item-hover-leading-icon-color: #f8fafc;
+  --mat-list-list-item-hover-state-layer-color: #ffffff;
+
+  .nav-item.nav-item-active {
+    --mat-list-list-item-label-text-color: var(--tms-nav-accent-fg, #5eead4);
+    --mat-list-list-item-hover-label-text-color: var(--tms-nav-accent-fg, #5eead4);
+    --mat-list-list-item-focus-label-text-color: var(--tms-nav-accent-fg, #5eead4);
+    --mat-list-list-item-leading-icon-color: var(--tms-nav-accent, #42c6c1);
+    --mat-list-list-item-hover-leading-icon-color: var(--tms-nav-accent-fg, #5eead4);
+    --mat-list-list-item-label-text-weight: 600;
+  }
+}
+
+.sidebar-container--collapsed .mat-mdc-list-item .mdc-list-item__content {
+  display: none;
 }
