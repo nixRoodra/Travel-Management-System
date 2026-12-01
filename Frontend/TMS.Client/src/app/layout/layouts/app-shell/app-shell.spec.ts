@@ -150,6 +150,30 @@ describe('AppShell Responsive Layout', () => {
     expect(host.querySelector('button[aria-label="Toggle navigation menu"]')).not.toBeNull();
   });
 
+  it('auto-collapses desktop sidebar after delay when not hovered and cancels while hovered', async () => {
+    const fixture = TestBed.createComponent(AppShell);
+    fixture.componentRef.setInput('autoCollapseDelayMs', 30);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const sidenavEl = host.querySelector('.app-sidenav') as HTMLElement;
+
+    expect(host.querySelector('.app-sidenav--collapsed')).toBeNull();
+
+    // Hovering before timer fires keeps sidebar expanded
+    sidenavEl.dispatchEvent(new Event('mouseenter'));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(host.querySelector('.app-sidenav--collapsed')).toBeNull();
+
+    // Moving pointer away schedules auto-collapse after delay
+    sidenavEl.dispatchEvent(new Event('mouseleave'));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(host.querySelector('.app-sidenav--collapsed')).not.toBeNull();
+  });
+
   it('closes the drawer on sidebar itemSelected in handset mode while keeping desktop drawer open', async () => {
     const fixture = TestBed.createComponent(AppShell);
     await fixture.whenStable();

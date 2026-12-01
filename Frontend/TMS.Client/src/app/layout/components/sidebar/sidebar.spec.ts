@@ -52,46 +52,69 @@ describe('Sidebar', () => {
     expect(text).not.toContain('Employees');
   });
 
-  it('renders unified TMS Portal brand lockup and outlined nav icons', async () => {
+  it('renders unified TMS brand lockup with abstract W monogram and outlined nav icons', async () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.componentRef.setInput('sections', NAV_SECTIONS);
     fixture.componentRef.setInput('currentRole', 'Employee');
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('.brand-name')?.textContent?.trim()).toBe('TMS Portal');
+    expect(host.querySelector('.brand-name')?.textContent?.trim()).toBe('TMS');
     expect(host.querySelector('.brand-subtitle')?.textContent?.trim()).toBe(
-      'Enterprise Travel & Expenses',
+      'Travel Management System',
     );
-    expect(host.querySelector('.brand-mark mat-icon')?.textContent?.trim()).toBe('flight_takeoff');
+    expect(host.querySelector('.brand-mark img.brand-logo')?.getAttribute('src')).toBe(
+      'assets/images/tms-mark.svg',
+    );
 
     const navIcons = Array.from(host.querySelectorAll('a.nav-item mat-icon'));
     expect(navIcons.length).toBeGreaterThan(0);
     expect(navIcons.every((icon) => icon.classList.contains('material-icons-outlined'))).toBe(true);
   });
 
-  it.each<{ role: UserRole; expectedIcon: string; expectedLabel: string }>([
-    { role: 'Employee', expectedIcon: 'work_outline', expectedLabel: 'Employee Workspace' },
-    { role: 'Manager', expectedIcon: 'shield', expectedLabel: 'Manager Workspace' },
-    { role: 'Finance', expectedIcon: 'shield', expectedLabel: 'Finance Workspace' },
-    { role: 'Admin', expectedIcon: 'shield', expectedLabel: 'Admin Workspace' },
+  it.each<{ role: UserRole; userName: string; expectedInitials: string }>([
+    { role: 'Employee', userName: 'Aarav Sharma', expectedInitials: 'AS' },
+    { role: 'Manager', userName: 'Priya Nair', expectedInitials: 'PN' },
+    { role: 'Finance', userName: 'Rohan Mehta', expectedInitials: 'RM' },
+    { role: 'Admin', userName: 'System Admin', expectedInitials: 'SA' },
   ])(
-    'displays $expectedLabel with $expectedIcon icon in sidebar footer for $role role',
-    async ({ role, expectedIcon, expectedLabel }) => {
+    'displays user $userName and $role role in sidebar footer',
+    async ({ role, userName, expectedInitials }) => {
       const fixture = TestBed.createComponent(Sidebar);
       fixture.componentRef.setInput('sections', NAV_SECTIONS);
       fixture.componentRef.setInput('currentRole', role);
+      fixture.componentRef.setInput('userName', userName);
       await fixture.whenStable();
 
       const host = fixture.nativeElement as HTMLElement;
-      expect(host.querySelector('.sidebar-footer .workspace-icon')?.textContent?.trim()).toBe(
-        expectedIcon,
+      expect(host.querySelector('.sidebar-footer .sidebar-user-avatar')?.textContent?.trim()).toBe(
+        expectedInitials,
       );
-      expect(host.querySelector('.sidebar-footer .workspace-label')?.textContent?.trim()).toBe(
-        expectedLabel,
+      expect(host.querySelector('.sidebar-footer .sidebar-user-name')?.textContent?.trim()).toBe(
+        userName,
+      );
+      expect(host.querySelector('.sidebar-footer .sidebar-user-role')?.textContent?.trim()).toBe(
+        role,
       );
     },
   );
+
+  it('emits logout when the sidebar Sign out button is clicked', async () => {
+    const fixture = TestBed.createComponent(Sidebar);
+    fixture.componentRef.setInput('sections', NAV_SECTIONS);
+    fixture.componentRef.setInput('currentRole', 'Employee');
+    await fixture.whenStable();
+
+    const emitted = vi.fn();
+    fixture.componentInstance.logout.subscribe(emitted);
+
+    const signoutBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      '.sidebar-signout-btn',
+    ) as HTMLButtonElement;
+    expect(signoutBtn).not.toBeNull();
+    signoutBtn.click();
+    expect(emitted).toHaveBeenCalledTimes(1);
+  });
 
   it('emits itemSelected when a navigation link is clicked', async () => {
     const fixture = TestBed.createComponent(Sidebar);

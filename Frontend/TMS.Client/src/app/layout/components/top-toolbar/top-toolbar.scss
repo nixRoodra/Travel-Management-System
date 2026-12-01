@@ -22,6 +22,7 @@
 }
 
 .menu-toggle-btn,
+.accent-menu-btn,
 .theme-toggle-btn {
   flex-shrink: 0;
 
@@ -176,6 +177,23 @@
   font-weight: 600;
   line-height: 1.4;
   color: var(--tms-text-secondary);
+}
+
+.accent-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-right: var(--tms-space-2);
+  vertical-align: middle;
+}
+
+.accent-check {
+  margin-left: auto;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--tms-brand-primary);
 }
 
 .signout-item {

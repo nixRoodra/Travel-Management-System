@@ -13,8 +13,10 @@
     <app-sidebar
       [sections]="navSections"
       [currentRole]="userRole()"
+      [userName]="userName()"
       [collapsed]="isDesktopSidebarCollapsed()"
       (itemSelected)="onNavItemSelected()"
+      (logout)="onLogout()"
     />
   </mat-sidenav>
 

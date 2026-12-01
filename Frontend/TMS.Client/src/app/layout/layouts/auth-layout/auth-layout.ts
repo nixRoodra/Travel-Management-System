@@ -42,6 +42,9 @@ import { ThemeService } from '../../../core/services/theme.service';
       position: relative;
       padding: var(--tms-space-6);
       background-color: var(--tms-bg-canvas);
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(100, 133, 232, 0.08), transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(66, 198, 193, 0.06), transparent 45%);
       overflow-x: hidden;
     }
 
