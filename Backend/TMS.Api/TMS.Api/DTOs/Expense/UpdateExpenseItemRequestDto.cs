@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using TMS.Business.Enums;
 
 namespace TMS.Api.DTOs.Expense
 {
@@ -13,5 +14,9 @@ namespace TMS.Api.DTOs.Expense
 
         [Range(typeof(decimal), "0.01", "9999999999999999")]
         public decimal Amount { get; set; }
+
+        public ExpenseCategory Category { get; set; }
+
+        public int? TravelActivityId { get; set; }
     }
 }

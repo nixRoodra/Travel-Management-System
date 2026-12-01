@@ -1,8 +1,7 @@
-﻿
-using AutoMapper;
+﻿using AutoMapper;
 using TMS.Api.DTOs.Expense;
 using TMS.Api.DTOs.FinanceExpenseClaimReview;
-using TMS.Api.DTOs.Responses;
+using TMS.Api.DTOs.Reimbursement;
 using TMS.Business.Entities;
 using TMS.Business.Models.Expense;
 
@@ -16,6 +15,7 @@ public class ExpenseClaimProfile : Profile
         CreateMap<ExpenseItem, ExpenseItemResponseDto>();
         CreateMap<ExpenseReceipt, ExpenseReceiptResponseDto>();
         CreateMap<AddExpenseItemRequestDto, AddExpenseItemCommand>();
+        CreateMap<UpdateExpenseItemRequestDto, UpdateExpenseItemCommand>();
 
 
         CreateMap<ExpenseClaim, FinanceExpenseClaimQueueResponseDto>()

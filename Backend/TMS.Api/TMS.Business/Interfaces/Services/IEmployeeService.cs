@@ -14,6 +14,8 @@ namespace TMS.Business.Interfaces.Services
 
         Task<List<Employee>> GetAllEmployeeAsync();
 
+        Task<Employee?> UpdateEmployeeAsync(int employeeId,UpdateEmployeeCommand command);
+
         // TODO: Implement UpdateEmployeeAsync()
         // TODO: Implement employee deactivation.
         // TODO: Add pagination and filtering to GetAllEmployeeAsync().

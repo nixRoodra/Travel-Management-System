@@ -54,6 +54,8 @@ builder.Services.AddScoped<ITravelRequestRepository,TravelRequestRepository>();
 
 builder.Services.AddScoped<ITravelPolicyRepository, TravelPolicyRepository>();
 builder.Services.AddScoped<ITravelPolicyService, TravelPolicyService>();
+builder.Services.AddScoped<ITravelPolicyManagementService, TravelPolicyManagementService>();
+
 
 builder.Services.AddScoped<ITravelApprovalRepository, TravelApprovalRepository>();
 builder.Services.AddScoped<ITravelApprovalService, TravelApprovalService>();
@@ -71,6 +73,9 @@ builder.Services.AddScoped<IExpenseClaimReviewService,ExpenseClaimReviewService>
 
 builder.Services.AddScoped<IReimbursementRepository, ReimbursementRepository>();
 builder.Services.AddScoped<IReimbursementService,ReimbursementService>();
+
+builder.Services.AddScoped<ITravelActivityRepository,TravelActivityRepository>();
+builder.Services.AddScoped<ITravelActivityService,TravelActivityService>();
 
 
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()

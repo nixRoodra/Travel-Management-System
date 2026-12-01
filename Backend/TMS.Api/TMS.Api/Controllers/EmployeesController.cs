@@ -1,7 +1,7 @@
-using Azure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TMS.Api.DTOs.Employee;
+using TMS.Api.DTOs.Employees;
 using TMS.Business.Entities;
 using TMS.Business.Interfaces.Services;
 using TMS.Business.Models.Employees;
@@ -75,8 +75,28 @@ namespace TMS.Api.Controllers
 
             return Ok(response);
         }
-        // TODO: Implement UpdateEmployeeAsync()
-        // TODO: Implement employee deactivation.
+
+        // PUT /api/employees/{id}
+        [HttpPut("{id}")]
+        public async Task<ActionResult<EmployeeResponseDto>> UpdateEmployee(
+            int id,
+            [FromBody] UpdateEmployeeRequestDto request)
+        {
+            var command = MapToUpdateCommand(request);
+
+            var employee = await _employeeService.UpdateEmployeeAsync(id, command);
+
+            if (employee == null)
+            {
+                return NotFound($"Employee with ID {id} not found.");
+            }
+
+            var response = MapToResponse(employee);
+
+            return Ok(response);
+        }
+
+
         // TODO: Add pagination and filtering to GetAllEmployeeAsync().
 
         private static CreateEmployeeCommand MapToCommand(
@@ -113,6 +133,21 @@ namespace TMS.Api.Controllers
                 Designation = employee.Designation,
                 ManagerId = employee.ManagerId,
                 TMSAccountCreatedAt = employee.TMSAccountCreatedAt
+            };
+        }
+
+
+        private static UpdateEmployeeCommand MapToUpdateCommand(UpdateEmployeeRequestDto request)
+        {
+            return new UpdateEmployeeCommand
+            {
+                FullName = request.FullName,
+                Email = request.Email,
+                EmployeeCode = request.EmployeeCode,
+                DepartmentId = request.DepartmentId,
+                Designation = request.Designation,
+                GradeId = request.GradeId,
+                ManagerId = request.ManagerId
             };
         }
     }

@@ -36,6 +36,9 @@ namespace TMS.Data.Context
         public DbSet<ExpenseClaimReview> ExpenseClaimReviews => Set<ExpenseClaimReview>();
 
         public DbSet<Reimbursement> Reimbursements => Set<Reimbursement>();
+
+        public DbSet<TravelActivity> TravelActivities => Set<TravelActivity>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -509,7 +512,57 @@ namespace TMS.Data.Context
                                     });
 
 
+                //m12
+
+                modelBuilder.Entity<ExpenseItem>()
+                        .Property(e => e.Category)
+                        .HasConversion<int>()
+                        .IsRequired();
+
+
+                modelBuilder.Entity<TravelActivity>()
+                        .HasOne(a => a.TravelRequest)
+                        .WithMany(r => r.Activities)
+                        .HasForeignKey(a => a.TravelRequestId)
+                        .IsRequired()
+                        .OnDelete(DeleteBehavior.Restrict);
+
+
+                modelBuilder.Entity<ExpenseItem>()
+                        .HasOne(e => e.TravelActivity)
+                        .WithOne(a => a.ExpenseItem)
+                        .HasForeignKey<ExpenseItem>(e => e.TravelActivityId)
+                        .IsRequired(false)
+                        .OnDelete(DeleteBehavior.Restrict);
+
+
+                modelBuilder.Entity<TravelActivity>(entity =>
+                {
+                    entity.Property(a => a.Title)
+                        .HasMaxLength(150)
+                        .IsRequired();
+
+                    entity.Property(a => a.Description)
+                        .HasMaxLength(500);
+
+                    entity.Property(a => a.Location)
+                        .HasMaxLength(250)
+                        .IsRequired();
+
+                    entity.Property(a => a.StartDateTime)
+                        .HasColumnType("datetime2");
+
+                    entity.Property(a => a.EndDateTime)
+                        .HasColumnType("datetime2");
+
+                    entity.Property(a => a.CreatedAtUtc)
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+                });
+
             });
+
+            
 
         }
     }

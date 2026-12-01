@@ -1,6 +1,6 @@
 ﻿using TMS.Business.Enums;
 
-namespace TMS.Api.DTOs.Responses;
+namespace TMS.Api.DTOs.Reimbursement;
 
 public class EmployeeReimbursementResponseDto
 {

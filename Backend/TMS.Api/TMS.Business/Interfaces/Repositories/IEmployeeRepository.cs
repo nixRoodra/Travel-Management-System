@@ -21,8 +21,18 @@ namespace TMS.Business.Interfaces.Repositories
         Task<List<Employee>> GetAllEmployeeAsync();
 
         Task<bool> GradeExistsAsync(int gradeId);
-        // TODO: Implement UpdateEmployeeAsync()
-        // TODO: Implement employee deactivation.
-        // TODO: Add pagination and filtering to GetAllEmployeeAsync().
+
+        Task<Employee?> GetEmployeeForUpdateAsync(int employeeId);
+
+        Task<bool> EmailExistsForAnotherUserAsync(string email, int userId);
+
+        Task<bool> EmployeeCodeExistsForAnotherEmployeeAsync(
+            string employeeCode,
+            int employeeId);
+
+        Task<Employee> UpdateEmployeeAsync(Employee employee);
+
+        Task<int?> GetManagerIdAsync(int employeeId);
+
     }
 }

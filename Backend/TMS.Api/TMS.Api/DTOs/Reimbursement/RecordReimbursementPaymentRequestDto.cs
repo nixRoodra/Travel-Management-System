@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace TMS.Api.DTOs.Requests;
+namespace TMS.Api.DTOs.Reimbursement;
 
 public class RecordReimbursementPaymentRequestDto
 {

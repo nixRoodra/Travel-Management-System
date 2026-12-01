@@ -13,14 +13,18 @@ public class ExpenseClaimService : IExpenseClaimService
 
     private readonly IExpenseReceiptStorage _receiptStorage;
 
+    private readonly ITravelActivityRepository _travelActivityRepository;
+
     public ExpenseClaimService(
         IExpenseClaimRepository expenseClaimRepository,
         ITravelRequestRepository travelRequestRepository,
-        IExpenseReceiptStorage receiptStorage)
+        IExpenseReceiptStorage receiptStorage,
+        ITravelActivityRepository travelActivityRepository)
     {
         _expenseClaimRepository = expenseClaimRepository;
         _travelRequestRepository = travelRequestRepository;
         _receiptStorage = receiptStorage;
+        _travelActivityRepository = travelActivityRepository;
     }
 
     public async Task<ExpenseClaim> CreateExpenseClaimForTripAsync(
@@ -88,6 +92,11 @@ public class ExpenseClaimService : IExpenseClaimService
         if (expenseClaim == null)
             return null;
 
+        await ValidateTravelActivityAssociationAsync(
+                command.TravelActivityId,
+                travelRequestId,
+                employeeId);
+
         if (expenseClaim.Status != ExpenseClaimStatus.Draft &&
             expenseClaim.Status != ExpenseClaimStatus.ResubmissionRequested)
         {
@@ -100,12 +109,20 @@ public class ExpenseClaimService : IExpenseClaimService
 
         if (command.Amount <= 0)
             throw new ArgumentException("Expense amount must be greater than zero.");
+        
+        if (!Enum.IsDefined(typeof(ExpenseCategory), command.Category))
+        {
+            throw new ArgumentException("Invalid expense category.");
+        }
 
         var expenseItem = new ExpenseItem
         {
+            ExpenseClaimId = expenseClaim.Id,
             ExpenseDate = command.ExpenseDate,
             Description = command.Description.Trim(),
-            Amount = command.Amount
+            Amount = command.Amount,
+            Category = command.Category,
+            TravelActivityId = command.TravelActivityId
         };
 
         expenseClaim.ExpenseItems.Add(expenseItem);
@@ -275,9 +292,22 @@ public class ExpenseClaimService : IExpenseClaimService
         if (command.Amount <= 0)
             throw new ArgumentException("Expense amount must be greater than zero.");
 
+        if (!Enum.IsDefined(typeof(ExpenseCategory), command.Category))
+        {
+            throw new ArgumentException("Invalid expense category.");
+        }
+
+        await ValidateTravelActivityAssociationAsync(
+                command.TravelActivityId,
+                travelRequestId,
+                employeeId,
+                expenseItem.Id);
+
         expenseItem.ExpenseDate = command.ExpenseDate;
         expenseItem.Description = command.Description.Trim();
         expenseItem.Amount = command.Amount;
+        expenseItem.Category = command.Category;
+        expenseItem.TravelActivityId = command.TravelActivityId;
 
         await _expenseClaimRepository.SaveExpenseClaimChangesAsync();
 
@@ -405,6 +435,37 @@ public async Task<bool> DeleteExpenseReceiptFromItemAsync(
         return expenseClaim;
     }
 
+
+    private async Task ValidateTravelActivityAssociationAsync(
+    int? travelActivityId,
+    int travelRequestId,
+    int employeeId,
+    int? currentExpenseItemId = null)
+    {
+        if (!travelActivityId.HasValue)
+            return;
+
+        var activity = await _travelActivityRepository
+            .GetTravelActivityByIdAsync(
+                travelActivityId.Value,
+                employeeId);
+
+        if (activity == null)
+            throw new KeyNotFoundException("Travel activity not found.");
+
+        if (activity.TravelRequestId != travelRequestId)
+        {
+            throw new ArgumentException(
+                "The activity does not belong to this travel request.");
+        }
+
+        if (activity.ExpenseItem != null &&
+            activity.ExpenseItem.Id != currentExpenseItemId)
+        {
+            throw new InvalidOperationException(
+                "This activity is already associated with another expense.");
+        }
+    }
 
 
 

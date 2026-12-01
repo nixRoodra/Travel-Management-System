@@ -294,6 +294,9 @@ namespace TMS.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -305,9 +308,16 @@ namespace TMS.Data.Migrations
                     b.Property<DateOnly>("ExpenseDate")
                         .HasColumnType("date");
 
+                    b.Property<int?>("TravelActivityId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExpenseClaimId");
+
+                    b.HasIndex("TravelActivityId")
+                        .IsUnique()
+                        .HasFilter("[TravelActivityId] IS NOT NULL");
 
                     b.ToTable("ExpenseItems", t =>
                         {
@@ -478,6 +488,49 @@ namespace TMS.Data.Migrations
                             Id = 4,
                             Name = "Admin"
                         });
+                });
+
+            modelBuilder.Entity("TMS.Business.Entities.TravelActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("EndDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("StartDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TravelRequestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TravelRequestId");
+
+                    b.ToTable("TravelActivities");
                 });
 
             modelBuilder.Entity("TMS.Business.Entities.TravelApproval", b =>
@@ -817,7 +870,14 @@ namespace TMS.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("TMS.Business.Entities.TravelActivity", "TravelActivity")
+                        .WithOne("ExpenseItem")
+                        .HasForeignKey("TMS.Business.Entities.ExpenseItem", "TravelActivityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ExpenseClaim");
+
+                    b.Navigation("TravelActivity");
                 });
 
             modelBuilder.Entity("TMS.Business.Entities.ExpenseReceipt", b =>
@@ -858,6 +918,17 @@ namespace TMS.Data.Migrations
                     b.Navigation("ExpenseClaim");
 
                     b.Navigation("PaidByEmployee");
+                });
+
+            modelBuilder.Entity("TMS.Business.Entities.TravelActivity", b =>
+                {
+                    b.HasOne("TMS.Business.Entities.TravelRequest", "TravelRequest")
+                        .WithMany("Activities")
+                        .HasForeignKey("TravelRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TravelRequest");
                 });
 
             modelBuilder.Entity("TMS.Business.Entities.TravelApproval", b =>
@@ -948,6 +1019,16 @@ namespace TMS.Data.Migrations
             modelBuilder.Entity("TMS.Business.Entities.ExpenseItem", b =>
                 {
                     b.Navigation("Receipts");
+                });
+
+            modelBuilder.Entity("TMS.Business.Entities.TravelActivity", b =>
+                {
+                    b.Navigation("ExpenseItem");
+                });
+
+            modelBuilder.Entity("TMS.Business.Entities.TravelRequest", b =>
+                {
+                    b.Navigation("Activities");
                 });
 
             modelBuilder.Entity("TMS.Business.Entities.User", b =>

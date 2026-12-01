@@ -83,5 +83,51 @@ namespace TMS.Data.Repositories
         {
             return await _context.EmployeeGrades.AnyAsync(g => g.Id == gradeId);
         }
+
+        public async Task<Employee?> GetEmployeeForUpdateAsync(int employeeId)
+        {
+            return await _context.Employees
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Role)
+                .Include(e => e.Department)
+                .FirstOrDefaultAsync(e => e.Id == employeeId);
+        }
+
+        public async Task<bool> EmailExistsForAnotherUserAsync(
+    string email,
+    int userId)
+        {
+            return await _context.Users.AnyAsync(
+                u => u.Email == email && u.Id != userId);
+        }
+
+        public async Task<bool> EmployeeCodeExistsForAnotherEmployeeAsync(
+            string employeeCode,
+            int employeeId)
+        {
+            return await _context.Employees.AnyAsync(
+                e => e.EmployeeCode == employeeCode && e.Id != employeeId);
+        }
+
+        public async Task<Employee> UpdateEmployeeAsync(Employee employee)
+        {
+            await _context.SaveChangesAsync();
+
+            return await _context.Employees
+                .AsNoTracking()
+                .Include(e => e.User)
+                    .ThenInclude(u => u.Role)
+                .Include(e => e.Department)
+                .FirstAsync(e => e.Id == employee.Id);
+        }
+
+        public async Task<int?> GetManagerIdAsync(int employeeId)
+        {
+            return await _context.Employees
+                .Where(e => e.Id == employeeId)
+                .Select(e => e.ManagerId)
+                .FirstOrDefaultAsync();
+        }
     }
+
 }

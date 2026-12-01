@@ -42,5 +42,8 @@ namespace TMS.Business.Entities
 
         // Navigation property
         public Employee Employee { get; set; } = null!;
+
+        public ICollection<TravelActivity> Activities { get; set; }
+    = new List<TravelActivity>();
     }
 }

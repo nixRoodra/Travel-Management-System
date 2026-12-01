@@ -1,4 +1,6 @@
-﻿namespace TMS.Api.DTOs.Expense
+﻿using TMS.Business.Enums;
+
+namespace TMS.Api.DTOs.Expense
 {
 
     public class ExpenseItemResponseDto
@@ -11,6 +13,9 @@
 
         public decimal Amount { get; set; }
 
+        public ExpenseCategory Category { get; set; }
+
+        public int? TravelActivityId { get; set; }
         public List<ExpenseReceiptResponseDto> Receipts { get; set; }
             = new();
     }

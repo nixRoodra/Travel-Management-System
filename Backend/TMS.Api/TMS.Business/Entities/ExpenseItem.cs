@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using TMS.Business.Enums;
 
 namespace TMS.Business.Entities;
 
@@ -15,6 +16,12 @@ public class ExpenseItem
     public string Description { get; set; } = string.Empty;
 
     public decimal Amount { get; set; }
+
+    public ExpenseCategory Category { get; set; }
+
+    public int? TravelActivityId { get; set; }
+
+    public TravelActivity? TravelActivity { get; set; }
 
     public ExpenseClaim ExpenseClaim { get; set; } = null!;
 
