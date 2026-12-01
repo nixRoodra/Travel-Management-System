@@ -1,34 +1,59 @@
-<div class="sidebar-container">
+<div class="sidebar-container" [class.sidebar-container--collapsed]="collapsed()">
   <div class="brand-header">
     <div class="brand-mark" aria-hidden="true">
-      <mat-icon>flight</mat-icon>
+      <mat-icon>flight_takeoff</mat-icon>
     </div>
-    <div class="brand-text">
-      <span class="brand-name">TMS Portal</span>
-      <span class="brand-subtitle">Corporate Travel</span>
-    </div>
+    @if (!collapsed()) {
+      <div class="brand-text">
+        <span class="brand-name">TMS Portal</span>
+        <span class="brand-subtitle">Enterprise Travel &amp; Expenses</span>
+      </div>
+    }
   </div>
-
-  <mat-divider />
 
   <nav class="nav-scroll" aria-label="Main navigation">
     @for (section of visibleSections(); track section.title) {
       <div class="nav-section">
-        <div class="nav-section-title">{{ section.title }}</div>
+        @if (!collapsed()) {
+          <div class="nav-section-title">{{ section.title }}</div>
+        }
         <mat-nav-list>
           @for (item of section.items; track item.route) {
             <a
               mat-list-item
+              class="nav-item"
               [routerLink]="item.route"
-              routerLinkActive="active-nav-item"
+              routerLinkActive="nav-item-active"
+              [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+              ariaCurrentWhenActive="page"
+              [attr.aria-label]="collapsed() ? item.label : null"
+              [matTooltip]="collapsed() ? item.label : ''"
+              matTooltipPosition="right"
               (click)="onNavigate()"
             >
-              <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
-              <span matListItemTitle>{{ item.label }}</span>
+              <mat-icon matListItemIcon fontSet="material-icons-outlined" aria-hidden="true">{{
+                item.icon
+              }}</mat-icon>
+              @if (!collapsed()) {
+                <span matListItemTitle>{{ item.label }}</span>
+              }
             </a>
           }
         </mat-nav-list>
       </div>
     }
   </nav>
+
+  <div class="sidebar-footer">
+    <div
+      class="workspace-badge"
+      [matTooltip]="collapsed() ? currentRole() + ' Workspace' : ''"
+      matTooltipPosition="right"
+    >
+      <mat-icon class="workspace-icon" aria-hidden="true">{{ workspaceIcon() }}</mat-icon>
+      @if (!collapsed()) {
+        <span class="workspace-label">{{ currentRole() }} Workspace</span>
+      }
+    </div>
+  </div>
 </div>

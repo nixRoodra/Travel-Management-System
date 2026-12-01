@@ -14,6 +14,8 @@ export interface EmployeeDto {
   departmentId: number;
   departmentName: string;
   designation: string;
+  gradeId?: number | null;
+  gradeName?: string | null;
   managerId: number | null;
   tmsAccountCreatedAt: string;
 }
@@ -23,6 +25,16 @@ export interface CreateEmployeePayload {
   email: string;
   password: string;
   roleId: number;
+  employeeCode: string;
+  departmentId: number;
+  designation: string;
+  gradeId: number;
+  managerId: number | null;
+}
+
+export interface UpdateEmployeePayload {
+  fullName: string;
+  email: string;
   employeeCode: string;
   departmentId: number;
   designation: string;
@@ -47,3 +59,13 @@ export const SEEDED_GRADE_OPTIONS: readonly { id: number; label: string }[] = [
   { id: 5, label: 'G5 — Head of Department (HOD)' },
   { id: 6, label: 'G6 — Executive / Manager' },
 ];
+
+export function formatGradeLabel(gradeId?: number | null, gradeName?: string | null): string {
+  if (gradeName && gradeName.trim().length > 0) {
+    return gradeName;
+  }
+  if (gradeId != null) {
+    return SEEDED_GRADE_OPTIONS.find((g) => g.id === gradeId)?.label ?? `Grade ${gradeId}`;
+  }
+  return '—';
+}

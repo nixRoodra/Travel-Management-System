@@ -1,26 +1,29 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
+  DestroyRef,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { EMPTY, Subject, catchError, combineLatest, finalize, map, startWith, switchMap } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
+import { ErrorBanner } from '../../shared/components/error-banner/error-banner';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { SkeletonLoader } from '../../shared/components/skeleton-loader/skeleton-loader';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import {
   ReimbursementStatus,
   mapReimbursementStatus,
 } from '../../shared/models/tms-enums.model';
+import { formatInr } from '../../shared/utilities/currency.util';
 import { extractApiErrorMessage } from '../../shared/utilities/http-error.util';
 import { RecordPaymentDialog } from './components/record-payment-dialog/record-payment-dialog';
 import { ReimbursementDetailDto } from './finance-reimbursements.models';
@@ -31,12 +34,12 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
   standalone: true,
   imports: [
     RouterLink,
-    CurrencyPipe,
     DatePipe,
     MatButtonModule,
     MatDividerModule,
-    MatProgressBarModule,
     PageHeader,
+    SkeletonLoader,
+    ErrorBanner,
     StatusChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +53,7 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
         { label: detail() ? '#' + detail()!.reimbursementId : 'Details' }
       ]"
     >
-      <a mat-button routerLink="/finance/reimbursements">Back to Queue</a>
+      <a mat-button routerLink="/finance/reimbursements">Back to Payouts</a>
       @if (canRecordPayment()) {
         <button
           mat-flat-button
@@ -65,23 +68,25 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
     </app-page-header>
 
     @if (isLoading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading reimbursement details" />
+      <app-skeleton-loader variant="detail" label="Loading reimbursement details" />
     }
 
     @if (errorMessage()) {
-      <div class="error-panel tms-card" role="alert">
-        <span>{{ errorMessage() }}</span>
-        <button mat-stroked-button type="button" (click)="loadDetail()">Retry</button>
-      </div>
+      <app-error-banner
+        class="page-error"
+        title="Unable to load reimbursement details"
+        [message]="errorMessage()!"
+        (retry)="reloadDetail()"
+      />
     }
 
-    @if (detail(); as reimb) {
+    @if (!isLoading() && detail(); as reimb) {
       <section class="tms-card detail-card">
         <div class="detail-top">
           <div>
-            <span class="kicker">Expense Claim #{{ reimb.expenseClaimId }}</span>
-            <h2 class="amount-heading">
-              {{ reimb.amount | currency: 'INR' : 'symbol' : '1.2-2' }}
+            <span class="kicker tms-tabular">Expense Claim #{{ reimb.expenseClaimId }}</span>
+            <h2 class="amount-heading tms-tabular">
+              {{ formatAmount(reimb.amount) }}
             </h2>
           </div>
           <app-status-chip [status]="toStatus(reimb.status)" />
@@ -92,7 +97,9 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
         <dl class="detail-grid">
           <div>
             <dt>Employee</dt>
-            <dd>{{ reimb.employeeName }} ({{ reimb.employeeCode }})</dd>
+            <dd>
+              {{ reimb.employeeName }} (<span class="tms-tabular">{{ reimb.employeeCode }}</span>)
+            </dd>
           </div>
           <div>
             <dt>Trip</dt>
@@ -100,11 +107,13 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
           </div>
           <div>
             <dt>Queued At</dt>
-            <dd>{{ reimb.createdAtUtc | date: 'medium' }}</dd>
+            <dd class="tms-tabular">{{ reimb.createdAtUtc | date: 'medium' }}</dd>
           </div>
           <div>
             <dt>Paid At</dt>
-            <dd>{{ reimb.paidAtUtc ? (reimb.paidAtUtc | date: 'medium') : 'Pending payment' }}</dd>
+            <dd class="tms-tabular">
+              {{ reimb.paidAtUtc ? (reimb.paidAtUtc | date: 'medium') : 'Pending payment' }}
+            </dd>
           </div>
           <div>
             <dt>Paid By</dt>
@@ -112,22 +121,15 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
           </div>
           <div>
             <dt>Payment Reference</dt>
-            <dd>{{ reimb.paymentReference || '—' }}</dd>
+            <dd class="tms-tabular">{{ reimb.paymentReference || '—' }}</dd>
           </div>
         </dl>
       </section>
     }
   `,
   styles: `
-    .error-panel {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--tms-space-4);
+    .page-error {
       margin-bottom: var(--tms-space-4);
-      background-color: var(--tms-status-rejected-bg);
-      border-color: var(--tms-status-rejected-border);
-      color: var(--tms-status-rejected-fg);
     }
 
     .detail-card {
@@ -152,9 +154,10 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
     }
 
     .amount-heading {
-      margin: 4px 0 0;
+      margin: var(--tms-space-1) 0 0;
       font-size: 1.5rem;
-      font-weight: 700;
+      font-weight: 600;
+      line-height: 1.2;
       color: var(--tms-text-primary);
     }
 
@@ -172,21 +175,25 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
         font-size: 0.75rem;
         font-weight: 600;
         color: var(--tms-text-muted);
-        margin-bottom: 2px;
+        margin-bottom: var(--tms-space-1);
       }
 
       dd {
         margin: 0;
-        font-size: 0.9375rem;
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.5;
         color: var(--tms-text-primary);
       }
     }
   `,
 })
-export class FinanceReimbursementDetailPage implements OnInit {
+export class FinanceReimbursementDetailPage {
   private readonly reimbursementsService = inject(FinanceReimbursementsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reloadTrigger$ = new Subject<void>();
 
   readonly id = input.required<string>();
 
@@ -196,35 +203,52 @@ export class FinanceReimbursementDetailPage implements OnInit {
   protected readonly detail = signal<ReimbursementDetailDto | null>(null);
 
   protected readonly toStatus = mapReimbursementStatus;
+  protected readonly formatAmount = formatInr;
   protected readonly canRecordPayment = computed(
     () => this.detail()?.status === ReimbursementStatus.PendingPayment,
   );
 
-  ngOnInit(): void {
-    this.loadDetail();
+  constructor() {
+    combineLatest([
+      toObservable(this.id),
+      this.reloadTrigger$.pipe(startWith(undefined)),
+    ])
+      .pipe(
+        map(([rawId]) => Number(rawId)),
+        switchMap((reimbursementId) => {
+          this.errorMessage.set(null);
+          if (!Number.isInteger(reimbursementId) || reimbursementId <= 0) {
+            this.detail.set(null);
+            this.isLoading.set(false);
+            this.errorMessage.set('Invalid reimbursement identifier.');
+            return EMPTY;
+          }
+
+          this.isLoading.set(true);
+          return this.reimbursementsService.getById(reimbursementId).pipe(
+            catchError((error: unknown) => {
+              this.detail.set(null);
+              this.errorMessage.set(
+                extractApiErrorMessage(error, 'Unable to load reimbursement details.'),
+              );
+              return EMPTY;
+            }),
+            finalize(() => this.isLoading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((data) => {
+        this.detail.set(data);
+      });
   }
 
   protected loadDetail(): void {
-    const reimbursementId = Number(this.id());
-    if (!Number.isInteger(reimbursementId) || reimbursementId <= 0) {
-      this.errorMessage.set('Invalid reimbursement identifier.');
-      return;
-    }
+    this.reloadTrigger$.next();
+  }
 
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.reimbursementsService
-      .getById(reimbursementId)
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: (data) => this.detail.set(data),
-        error: (error: unknown) => {
-          this.errorMessage.set(
-            extractApiErrorMessage(error, 'Unable to load reimbursement details.'),
-          );
-        },
-      });
+  protected reloadDetail(): void {
+    this.reloadTrigger$.next();
   }
 
   protected openRecordPaymentDialog(): void {
@@ -241,23 +265,29 @@ export class FinanceReimbursementDetailPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((reference) => {
-      if (reference === null || reference === undefined) return;
-      this.isPaying.set(true);
-      this.reimbursementsService
-        .recordPayment(current.reimbursementId, reference)
-        .pipe(finalize(() => this.isPaying.set(false)))
-        .subscribe({
-          next: () => {
-            this.notifications.success('Payment recorded.');
-            this.loadDetail();
-          },
-          error: (error: unknown) => {
-            this.notifications.error(
-              extractApiErrorMessage(error, 'Failed to record payment.'),
-            );
-          },
-        });
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((reference) => {
+        if (reference === null || reference === undefined) return;
+        this.isPaying.set(true);
+        this.reimbursementsService
+          .recordPayment(current.reimbursementId, reference)
+          .pipe(
+            finalize(() => this.isPaying.set(false)),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe({
+            next: () => {
+              this.notifications.success('Payment recorded.');
+              this.reloadDetail();
+            },
+            error: (error: unknown) => {
+              this.notifications.error(
+                extractApiErrorMessage(error, 'Failed to record payment.'),
+              );
+            },
+          });
+      });
   }
 }

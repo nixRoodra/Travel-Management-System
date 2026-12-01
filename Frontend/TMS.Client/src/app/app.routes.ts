@@ -49,6 +49,14 @@ export const routes: Routes = [
           import('./features/my-trips/my-trips-page').then((m) => m.MyTripsPage),
       },
       {
+        path: 'itinerary',
+        title: 'Itinerary — TMS Portal',
+        canActivate: [roleGuard],
+        data: { roles: ['Employee', 'Manager'] },
+        loadComponent: () =>
+          import('./features/itinerary/itinerary-page').then((m) => m.ItineraryPage),
+      },
+      {
         path: 'expense-claims',
         title: 'Expense Claims — TMS Portal',
         canActivate: [roleGuard],
@@ -105,11 +113,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'finance/history',
+        title: 'Reimbursements History — TMS Portal',
+        canActivate: [roleGuard],
+        data: { roles: ['Finance'] },
+        loadComponent: () =>
+          import('./features/finance-reimbursements/finance-history-page').then(
+            (m) => m.FinanceHistoryPage,
+          ),
+      },
+      {
         path: 'admin/employees',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },
         loadChildren: () =>
           import('./features/employees/employees.routes').then((m) => m.EMPLOYEE_ADMIN_ROUTES),
+      },
+      {
+        path: 'admin/travel-policies',
+        canActivate: [roleGuard],
+        data: { roles: ['Admin'] },
+        loadChildren: () =>
+          import('./features/travel-policies/travel-policies.routes').then(
+            (m) => m.TRAVEL_POLICY_ADMIN_ROUTES,
+          ),
       },
       {
         path: 'forbidden',

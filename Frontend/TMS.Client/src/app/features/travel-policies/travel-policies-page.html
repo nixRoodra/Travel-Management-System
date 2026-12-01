@@ -1,0 +1,283 @@
+<app-page-header
+  title="Travel Policies"
+  subtitle="Configure corporate travel budgets, allowed cabin classes, and grade-level policy rules."
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Travel Policies' }]"
+>
+  <button mat-stroked-button type="button" [disabled]="isLoading()" (click)="loadPolicies()">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Refresh
+  </button>
+  <a mat-flat-button color="primary" routerLink="/admin/travel-policies/new">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    Create Policy
+  </a>
+</app-page-header>
+
+@if (errorMessage()) {
+  <app-error-banner
+    class="page-error"
+    title="Unable to load travel policies"
+    [message]="errorMessage()!"
+    (retry)="loadPolicies()"
+  />
+}
+
+@if (actionErrorMessage()) {
+  <app-error-banner
+    class="page-error"
+    title="Policy status update blocked"
+    [message]="actionErrorMessage()!"
+  />
+}
+
+<section class="summary-strip" aria-label="Travel policy summary">
+  <app-kpi-card
+    label="Total Policies"
+    [value]="policies().length"
+    icon="policy"
+    subtitle="Configured rules"
+  />
+  <app-kpi-card
+    label="Active Policies"
+    [value]="activeCount()"
+    icon="check_circle"
+    subtitle="Currently enforced"
+  />
+  <app-kpi-card
+    label="Inactive Policies"
+    [value]="inactiveCount()"
+    icon="pause_circle"
+    subtitle="Paused or superseded"
+  />
+  <app-kpi-card
+    label="Global Policies"
+    [value]="globalCount()"
+    icon="public"
+    subtitle="Applied to all grades"
+  />
+</section>
+
+@if (isLoading()) {
+  <app-skeleton-loader variant="table" [rows]="6" label="Loading travel policies" />
+} @else {
+  <section class="tms-card policies-card">
+    <div class="toolbar-filters">
+      <mat-form-field
+        appearance="outline"
+        class="search-field tms-field-compact"
+        subscriptSizing="dynamic"
+      >
+        <mat-label>Search by policy name</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          [value]="searchTerm()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+        @if (searchTerm()) {
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            aria-label="Clear search"
+            matTooltip="Clear search"
+            (click)="clearSearch()"
+          >
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <div class="filter-controls">
+        <mat-form-field
+          appearance="outline"
+          class="filter-select tms-field-compact"
+          subscriptSizing="dynamic"
+        >
+          <mat-label>Policy Type</mat-label>
+          <mat-select
+            [value]="policyTypeFilter()"
+            (selectionChange)="onPolicyTypeFilterChange($event.value)"
+          >
+            <mat-option value="ALL">All Types</mat-option>
+            @for (opt of policyTypeOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field
+          appearance="outline"
+          class="filter-select tms-field-compact"
+          subscriptSizing="dynamic"
+        >
+          <mat-label>Applicable Grade</mat-label>
+          <mat-select [value]="gradeFilter()" (selectionChange)="onGradeFilterChange($event.value)">
+            <mat-option value="ALL">All Filter Grades</mat-option>
+            <mat-option value="GLOBAL">All Grades (Global)</mat-option>
+            @for (grade of gradeOptions; track grade.id) {
+              <mat-option [value]="grade.id">{{ grade.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-chip-listbox
+        aria-label="Filter by status"
+        [value]="statusFilter()"
+        (change)="onStatusFilterChange($event.value ?? 'ALL')"
+      >
+        <mat-chip-option value="ALL">All</mat-chip-option>
+        <mat-chip-option value="ACTIVE">Active</mat-chip-option>
+        <mat-chip-option value="INACTIVE">Inactive</mat-chip-option>
+      </mat-chip-listbox>
+    </div>
+
+    @if (filteredPolicies().length === 0) {
+      <app-empty-state
+        icon="policy"
+        title="No matching travel policies"
+        [message]="
+          policies().length === 0
+            ? 'Create your first travel policy to enforce cost caps and travel class limits.'
+            : 'Try clearing your search or adjusting the type, grade, or status filters.'
+        "
+      >
+        @if (policies().length === 0) {
+          <a mat-flat-button color="primary" routerLink="/admin/travel-policies/new">
+            Create Policy
+          </a>
+        }
+      </app-empty-state>
+    } @else {
+      <div class="table-scroll">
+        <table
+          mat-table
+          [dataSource]="pagedPolicies()"
+          matSort
+          (matSortChange)="onSortChange($event)"
+          class="tms-table"
+        >
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Policy Name</th>
+            <td mat-cell *matCellDef="let policy">
+              <div class="cell-primary">{{ policy.name }}</div>
+              <div class="cell-secondary">{{ policy.description }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="policyType">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="policyType">Policy Type</th>
+            <td mat-cell *matCellDef="let policy" class="nowrap-cell">
+              {{ formatType(policy.policyType) }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="grade">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="grade">Applicable Grade</th>
+            <td mat-cell *matCellDef="let policy" class="nowrap-cell">
+              <span [class.global-grade-pill]="policy.gradeId === null">
+                {{ formatGrade(policy) }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="configValue">
+            <th mat-header-cell *matHeaderCellDef>Configuration Value</th>
+            <td mat-cell *matCellDef="let policy" class="nowrap-cell tms-tabular config-value">
+              {{ formatConfigValue(policy) }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="effectiveFrom">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="effectiveFrom">Effective From</th>
+            <td mat-cell *matCellDef="let policy" class="nowrap-cell tms-tabular">
+              {{ policy.effectiveFromUtc | date: 'mediumDate' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="effectiveUntil">
+            <th mat-header-cell *matHeaderCellDef>Effective Until</th>
+            <td mat-cell *matCellDef="let policy" class="nowrap-cell tms-tabular">
+              {{
+                policy.effectiveToUtc
+                  ? (policy.effectiveToUtc | date: 'mediumDate')
+                  : 'No expiration'
+              }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
+            <td mat-cell *matCellDef="let policy">
+              <span
+                class="policy-status-pill"
+                [class.policy-status-pill--active]="policy.isActive"
+                [class.policy-status-pill--inactive]="!policy.isActive"
+              >
+                <mat-icon aria-hidden="true">
+                  {{ policy.isActive ? 'check_circle' : 'pause_circle' }}
+                </mat-icon>
+                {{ policy.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+            <td mat-cell *matCellDef="let policy" class="actions-cell">
+              <div class="tms-actions-group">
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="View policy details"
+                  matTooltip="View policy details"
+                  (click)="openDetails(policy)"
+                >
+                  <mat-icon aria-hidden="true">visibility</mat-icon>
+                </button>
+                <a
+                  mat-icon-button
+                  [routerLink]="['/admin/travel-policies', policy.id, 'edit']"
+                  aria-label="Edit policy"
+                  matTooltip="Edit policy"
+                >
+                  <mat-icon aria-hidden="true">edit</mat-icon>
+                </a>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="togglingPolicyId() === policy.id"
+                  [attr.aria-label]="policy.isActive ? 'Deactivate policy' : 'Activate policy'"
+                  [matTooltip]="policy.isActive ? 'Deactivate policy' : 'Activate policy'"
+                  (click)="togglePolicyStatus(policy)"
+                >
+                  <mat-icon aria-hidden="true">
+                    {{ policy.isActive ? 'toggle_on' : 'toggle_off' }}
+                  </mat-icon>
+                </button>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns"
+            [class.inactive-row]="!row.isActive"
+          ></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="filteredPolicies().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      />
+    }
+  </section>
+}

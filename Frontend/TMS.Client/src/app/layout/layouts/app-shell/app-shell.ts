@@ -1,6 +1,14 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
@@ -23,6 +31,7 @@ export class AppShell {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly sidenav = viewChild(MatSidenav);
 
@@ -41,8 +50,32 @@ export class AppShell {
     { initialValue: false },
   );
 
+  protected readonly desktopNavCollapsed = signal(false);
+  protected readonly desktopNavHoverExpanded = signal(false);
+
+  protected readonly isDesktopSidebarCollapsed = computed(
+    () => !this.isHandset() && this.desktopNavCollapsed() && !this.desktopNavHoverExpanded(),
+  );
+
   protected onMenuToggle(): void {
-    this.sidenav()?.toggle();
+    if (this.isHandset()) {
+      this.sidenav()?.toggle();
+      return;
+    }
+    this.desktopNavHoverExpanded.set(false);
+    this.desktopNavCollapsed.update((collapsed) => !collapsed);
+  }
+
+  protected onSidenavMouseEnter(): void {
+    if (!this.isHandset() && this.desktopNavCollapsed()) {
+      this.desktopNavHoverExpanded.set(true);
+    }
+  }
+
+  protected onSidenavMouseLeave(): void {
+    if (this.desktopNavHoverExpanded()) {
+      this.desktopNavHoverExpanded.set(false);
+    }
   }
 
   protected onNavItemSelected(): void {
@@ -52,8 +85,11 @@ export class AppShell {
   }
 
   protected onLogout(): void {
-    this.authService.logout().subscribe(() => {
-      this.notifications.info('You have been signed out.');
-    });
+    this.authService
+      .logout()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.notifications.info('You have been signed out.');
+      });
   }
 }

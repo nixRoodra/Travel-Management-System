@@ -1,15 +1,19 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<mat-sidenav-container class="app-shell-container">
+<mat-sidenav-container class="app-shell-container" autosize>
   <mat-sidenav
     class="app-sidenav"
+    [class.app-sidenav--collapsed]="isDesktopSidebarCollapsed()"
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isHandset()"
     [fixedInViewport]="isHandset()"
+    (mouseenter)="onSidenavMouseEnter()"
+    (mouseleave)="onSidenavMouseLeave()"
   >
     <app-sidebar
       [sections]="navSections"
       [currentRole]="userRole()"
+      [collapsed]="isDesktopSidebarCollapsed()"
       (itemSelected)="onNavItemSelected()"
     />
   </mat-sidenav>

@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ExpenseClaimStatus } from '../../shared/models/tms-enums.model';
+import { ExpenseCategory, ExpenseClaimStatus } from '../../shared/models/tms-enums.model';
 import { ExpenseClaimDto } from './expense-claim.models';
 import { ExpenseClaimService } from './expense-claim.service';
 
@@ -72,6 +72,8 @@ describe('ExpenseClaimService', () => {
         expenseDate: '2026-12-01',
         description: 'Updated Taxi',
         amount: 650,
+        category: ExpenseCategory.Transport,
+        travelActivityId: null,
       })
       .subscribe();
 
@@ -81,6 +83,8 @@ describe('ExpenseClaimService', () => {
       expenseDate: '2026-12-01',
       description: 'Updated Taxi',
       amount: 650,
+      category: ExpenseCategory.Transport,
+      travelActivityId: null,
     });
     updateReq.flush({
       id: 3,

@@ -1,18 +1,40 @@
-.error-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--tms-space-2);
-  padding: var(--tms-space-3) var(--tms-space-4);
+.page-error {
   margin-bottom: var(--tms-space-4);
-  background-color: var(--tms-status-rejected-bg);
-  border-color: var(--tms-status-rejected-border);
-  color: var(--tms-status-rejected-fg);
-  font-size: 0.875rem;
 }
 
-.form-card {
-  padding: var(--tms-space-6);
+.onboarding-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tms-space-6);
   max-width: 860px;
+}
+
+.form-section {
+  padding: var(--tms-space-6);
+}
+
+.section-header {
+  margin-bottom: var(--tms-space-4);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tms-text-primary);
+}
+
+.section-hint {
+  margin: var(--tms-space-1) 0 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--tms-text-muted);
+}
+
+.section-divider {
+  margin-bottom: var(--tms-space-4);
 }
 
 .form-grid {
@@ -40,15 +62,21 @@
 }
 
 .toggle-dept-btn {
-  margin-top: -8px;
+  margin-top: calc(var(--tms-space-2) * -1);
   font-size: 0.75rem;
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: var(--tms-space-3);
-  margin-top: var(--tms-space-6);
   padding-top: var(--tms-space-4);
   border-top: 1px solid var(--tms-border-subtle);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tms-space-2);
+  }
 }

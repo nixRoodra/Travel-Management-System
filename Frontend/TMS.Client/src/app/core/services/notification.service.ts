@@ -28,6 +28,7 @@ export class NotificationService {
       duration: durationMs,
       horizontalPosition: 'end',
       verticalPosition: 'top',
+      panelClass: ['tms-snackbar-info'],
     });
   }
 }

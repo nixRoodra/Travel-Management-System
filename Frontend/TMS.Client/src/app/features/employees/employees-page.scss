@@ -1,47 +1,16 @@
-.error-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--tms-space-4);
+.page-error {
   margin-bottom: var(--tms-space-4);
-  background-color: var(--tms-status-rejected-bg);
-  border-color: var(--tms-status-rejected-border);
-  color: var(--tms-status-rejected-fg);
 }
 
 .org-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--tms-space-4);
   margin-bottom: var(--tms-space-5);
 
   @media (max-width: 899.98px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.summary-tile {
-  padding: var(--tms-space-5);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tile-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--tms-text-secondary);
-}
-
-.tile-value {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--tms-text-primary);
-}
-
-.tile-hint {
-  font-size: 0.75rem;
-  color: var(--tms-text-muted);
 }
 
 .directory-card {
@@ -59,42 +28,80 @@
 }
 
 .search-field {
-  min-width: 280px;
-  flex: 1 1 280px;
+  min-width: 260px;
+  flex: 1 1 260px;
   max-width: 400px;
+}
+
+.filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tms-space-3);
+}
+
+.filter-select {
+  width: 190px;
+}
+
+.actions-header,
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  .toolbar-filters {
+    padding: var(--tms-space-3) var(--tms-space-4);
+    gap: var(--tms-space-3);
+  }
+
+  .search-field,
+  .filter-controls,
+  .filter-select {
+    min-width: 0;
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 
 .table-scroll {
   overflow-x: auto;
 }
 
-.tms-table {
-  width: 100%;
-}
-
 .cell-primary {
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--tms-text-primary);
 }
 
 .cell-secondary {
+  margin-top: var(--tms-space-1);
   font-size: 0.75rem;
+  line-height: 1.4;
   color: var(--tms-text-muted);
 }
 
 .code-cell {
+  font-size: 0.875rem;
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.nowrap-cell {
+  white-space: nowrap;
 }
 
 .role-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  min-height: 24px;
+  padding: var(--tms-space-1) var(--tms-space-3);
   border-radius: var(--tms-radius-pill);
   background-color: var(--tms-bg-subtle);
   border: 1px solid var(--tms-border-subtle);
   font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   color: var(--tms-text-secondary);
 }

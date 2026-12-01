@@ -1,30 +1,39 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
+import { ErrorBanner } from '../../shared/components/error-banner/error-banner';
+import { KpiCard } from '../../shared/components/kpi-card/kpi-card';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { SkeletonLoader } from '../../shared/components/skeleton-loader/skeleton-loader';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import { mapReimbursementStatus } from '../../shared/models/tms-enums.model';
+import { formatInr } from '../../shared/utilities/currency.util';
+import { parseDateOnly } from '../../shared/utilities/date.util';
 import { extractApiErrorMessage } from '../../shared/utilities/http-error.util';
 import { RecordPaymentDialog } from './components/record-payment-dialog/record-payment-dialog';
+import { FinanceHistoryService } from './finance-history.service';
 import { FinanceReimbursementDto } from './finance-reimbursements.models';
 import { FinanceReimbursementsService } from './finance-reimbursements.service';
 
@@ -33,16 +42,19 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
   standalone: true,
   imports: [
     RouterLink,
-    CurrencyPipe,
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatPaginatorModule,
-    MatProgressBarModule,
+    MatSortModule,
     MatTableModule,
+    MatTooltipModule,
     PageHeader,
+    KpiCard,
+    SkeletonLoader,
+    ErrorBanner,
     StatusChip,
     EmptyState,
   ],
@@ -52,9 +64,11 @@ import { FinanceReimbursementsService } from './finance-reimbursements.service';
 })
 export class FinanceReimbursementsPage implements OnInit {
   private readonly reimbursementsService = inject(FinanceReimbursementsService);
+  private readonly historyService = inject(FinanceHistoryService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly paginator = viewChild(MatPaginator);
 
   protected readonly isLoading = signal(false);
@@ -63,10 +77,12 @@ export class FinanceReimbursementsPage implements OnInit {
   protected readonly pending = signal<FinanceReimbursementDto[]>([]);
   protected readonly searchTerm = signal('');
   protected readonly lookupId = signal('');
+  protected readonly sortState = signal<Sort>({ active: '', direction: '' });
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(10);
 
   protected readonly toStatus = mapReimbursementStatus;
+  protected readonly formatAmount = formatInr;
 
   protected readonly totalPendingAmount = computed(() =>
     this.pending().reduce((sum, item) => sum + item.amount, 0),
@@ -86,9 +102,41 @@ export class FinanceReimbursementsPage implements OnInit {
     );
   });
 
+  protected readonly sortedPending = computed(() => {
+    const items = this.filteredPending();
+    const { active, direction } = this.sortState();
+    if (!active || !direction) {
+      return items;
+    }
+
+    const factor = direction === 'asc' ? 1 : -1;
+    return [...items].sort((a, b) => {
+      switch (active) {
+        case 'reimbursementId':
+          return (a.reimbursementId - b.reimbursementId) * factor;
+        case 'employee':
+          return a.employeeName.localeCompare(b.employeeName) * factor;
+        case 'trip':
+          return a.destination.localeCompare(b.destination) * factor;
+        case 'amount':
+          return (a.amount - b.amount) * factor;
+        case 'status':
+          return (a.status - b.status) * factor;
+        case 'createdAtUtc':
+          return (
+            ((parseDateOnly(a.createdAtUtc)?.getTime() ?? new Date(a.createdAtUtc).getTime()) -
+              (parseDateOnly(b.createdAtUtc)?.getTime() ?? new Date(b.createdAtUtc).getTime())) *
+            factor
+          );
+        default:
+          return 0;
+      }
+    });
+  });
+
   protected readonly pagedPending = computed(() => {
     const start = this.pageIndex() * this.pageSize();
-    return this.filteredPending().slice(start, start + this.pageSize());
+    return this.sortedPending().slice(start, start + this.pageSize());
   });
 
   protected readonly displayedColumns = [
@@ -111,9 +159,15 @@ export class FinanceReimbursementsPage implements OnInit {
 
     this.reimbursementsService
       .getPending()
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(
+        finalize(() => this.isLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: (data) => this.pending.set(data),
+        next: (data) => {
+          this.pending.set(data);
+          this.historyService.syncPendingQueue(data);
+        },
         error: (error: unknown) => {
           this.errorMessage.set(
             extractApiErrorMessage(error, 'Unable to load pending reimbursements.'),
@@ -122,10 +176,22 @@ export class FinanceReimbursementsPage implements OnInit {
       });
   }
 
+  protected formatCreatedDate(value: string): Date | string {
+    return parseDateOnly(value) ?? value;
+  }
+
   protected onSearchChange(value: string): void {
     this.searchTerm.set(value);
-    this.pageIndex.set(0);
-    this.paginator()?.firstPage();
+    this.resetPage();
+  }
+
+  protected clearSearch(): void {
+    this.onSearchChange('');
+  }
+
+  protected onSortChange(sort: Sort): void {
+    this.sortState.set(sort);
+    this.resetPage();
   }
 
   protected onPageChange(event: PageEvent): void {
@@ -153,12 +219,15 @@ export class FinanceReimbursementsPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((reference) => {
-      if (reference === null || reference === undefined) {
-        return;
-      }
-      this.recordPayment(item.reimbursementId, reference);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((reference) => {
+        if (reference === null || reference === undefined) {
+          return;
+        }
+        this.recordPayment(item.reimbursementId, reference);
+      });
   }
 
   private recordPayment(reimbursementId: number, paymentReference: string): void {
@@ -166,9 +235,13 @@ export class FinanceReimbursementsPage implements OnInit {
 
     this.reimbursementsService
       .recordPayment(reimbursementId, paymentReference)
-      .pipe(finalize(() => this.payingId.set(null)))
+      .pipe(
+        finalize(() => this.payingId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: () => {
+        next: (updated) => {
+          this.historyService.recordReimbursement(updated);
           this.notifications.success(`Payment recorded for Reimbursement #${reimbursementId}.`);
           this.loadPending();
         },
@@ -178,5 +251,10 @@ export class FinanceReimbursementsPage implements OnInit {
           );
         },
       });
+  }
+
+  private resetPage(): void {
+    this.pageIndex.set(0);
+    this.paginator()?.firstPage();
   }
 }

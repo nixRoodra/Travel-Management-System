@@ -10,19 +10,21 @@
   align-items: center;
   gap: var(--tms-space-3);
   height: var(--tms-toolbar-height);
-  padding: 0 var(--tms-space-5);
+  padding: 0 var(--tms-space-4);
   flex-shrink: 0;
+  border-bottom: 1px solid var(--tms-border-subtle);
 }
 
 .brand-mark {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   border-radius: var(--tms-radius-md);
-  background-color: var(--tms-brand-primary);
-  color: #ffffff;
+  background-color: var(--mat-button-filled-container-color, var(--tms-brand-primary));
+  color: var(--mat-button-filled-label-text-color, var(--tms-bg-surface));
 
   mat-icon {
     font-size: 20px;
@@ -38,21 +40,24 @@
 }
 
 .brand-name {
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
   color: var(--tms-text-primary);
   letter-spacing: -0.01em;
 }
 
 .brand-subtitle {
   font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--tms-text-muted);
 }
 
 .nav-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: var(--tms-space-3) var(--tms-space-3) var(--tms-space-6);
+  padding: var(--tms-space-4) var(--tms-space-3);
 }
 
 .nav-section + .nav-section {
@@ -61,8 +66,9 @@
 
 .nav-section-title {
   padding: var(--tms-space-2) var(--tms-space-3) var(--tms-space-1);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.4;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tms-text-muted);
@@ -71,25 +77,110 @@
 mat-nav-list {
   padding-top: 0;
 
-  a[mat-list-item] {
-    border-radius: var(--tms-radius-md);
-    margin-bottom: 2px;
+  a[mat-list-item].nav-item {
+    position: relative;
     height: 40px;
-    color: var(--tms-text-secondary);
+    min-height: 40px;
+    border-radius: var(--tms-radius-md);
+    margin-bottom: var(--tms-space-1);
 
     &:hover {
       background-color: var(--tms-bg-hover);
-      color: var(--tms-text-primary);
     }
 
-    &.active-nav-item {
+    &.nav-item-active {
       background-color: var(--tms-brand-primary-soft);
-      color: var(--tms-brand-primary);
-      font-weight: 600;
+      --mat-list-list-item-label-text-color: var(--tms-nav-active-fg, var(--tms-brand-primary));
+      --mat-list-list-item-hover-label-text-color: var(
+        --tms-nav-active-fg,
+        var(--tms-brand-primary)
+      );
+      --mat-list-list-item-focus-label-text-color: var(
+        --tms-nav-active-fg,
+        var(--tms-brand-primary)
+      );
+      --mat-list-list-item-leading-icon-color: var(--tms-nav-active-fg, var(--tms-brand-primary));
+      --mat-list-list-item-hover-leading-icon-color: var(
+        --tms-nav-active-fg,
+        var(--tms-brand-primary)
+      );
+      --mat-list-list-item-label-text-weight: 600;
 
-      mat-icon {
-        color: var(--tms-brand-primary);
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: var(--tms-space-2);
+        bottom: var(--tms-space-2);
+        width: 4px;
+        border-radius: 0 4px 4px 0;
+        background-color: var(--tms-brand-primary);
       }
     }
+  }
+}
+
+.sidebar-footer {
+  flex-shrink: 0;
+  padding: var(--tms-space-3) var(--tms-space-4);
+  border-top: 1px solid var(--tms-border-subtle);
+}
+
+.workspace-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--tms-space-2);
+  padding: var(--tms-space-2) var(--tms-space-3);
+  border-radius: var(--tms-radius-md);
+  background-color: var(--tms-bg-subtle);
+  border: 1px solid var(--tms-border-subtle);
+}
+
+.workspace-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--tms-text-secondary);
+}
+
+.workspace-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tms-text-secondary);
+}
+
+.sidebar-container--collapsed {
+  .brand-header {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-scroll {
+    padding: var(--tms-space-3) var(--tms-space-2);
+  }
+
+  .nav-section + .nav-section {
+    margin-top: var(--tms-space-2);
+    padding-top: var(--tms-space-2);
+    border-top: 1px solid var(--tms-border-subtle);
+  }
+
+  mat-nav-list a[mat-list-item].nav-item {
+    justify-content: center;
+    padding: 0;
+
+    mat-icon[matListItemIcon] {
+      margin: 0;
+    }
+  }
+
+  .sidebar-footer {
+    padding: var(--tms-space-3) var(--tms-space-2);
+  }
+
+  .workspace-badge {
+    justify-content: center;
+    padding: var(--tms-space-2);
   }
 }

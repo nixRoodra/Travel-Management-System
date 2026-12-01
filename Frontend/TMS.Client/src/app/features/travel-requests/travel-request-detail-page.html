@@ -11,7 +11,7 @@
   @if (request(); as req) {
     @if (req.status === TravelRequestStatus.Draft) {
       <a mat-stroked-button [routerLink]="['/travel-requests', req.id, 'edit']">
-        <mat-icon>edit</mat-icon>
+        <mat-icon aria-hidden="true">edit</mat-icon>
         Edit Draft
       </a>
       <button
@@ -23,7 +23,10 @@
       >
         {{ isSubmitting() ? 'Submitting...' : 'Submit for Approval' }}
       </button>
-    } @else if (req.status === TravelRequestStatus.Approved) {
+    } @else if (
+      req.status === TravelRequestStatus.Approved ||
+      req.status === TravelRequestStatus.Completed
+    ) {
       <a
         mat-flat-button
         color="primary"
@@ -37,25 +40,64 @@
 </app-page-header>
 
 @if (isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading travel request details" />
-}
-
-@if (errorMessage()) {
-  <div class="error-panel tms-card" role="alert">
-    <span>{{ errorMessage() }}</span>
-    <button mat-stroked-button type="button" (click)="loadDetail()">Retry</button>
-  </div>
-}
-
-@if (request(); as req) {
+  <app-skeleton-loader variant="detail" label="Loading travel request details" />
+} @else if (errorMessage()) {
+  <app-error-banner
+    class="detail-error"
+    title="Unable to load travel request details"
+    [message]="errorMessage()!"
+    (retry)="loadDetail()"
+  />
+} @else if (request(); as req) {
   <section class="tms-card detail-card">
     <div class="detail-top">
       <div>
-        <span class="meta-label">Request #{{ req.id }}</span>
+        <span class="meta-label tms-tabular">Request #{{ req.id }}</span>
         <h2 class="detail-destination">{{ req.destination }}</h2>
       </div>
       <app-status-chip [status]="toStatus(req.status)" />
     </div>
+
+    <div class="approval-stepper" role="list" aria-label="Approval workflow progress">
+      @for (step of approvalStages(); track step.key; let isLast = $last) {
+        <div
+          class="step-item"
+          role="listitem"
+          [class.step-item--completed]="step.state === 'completed'"
+          [class.step-item--current]="step.state === 'current'"
+          [class.step-item--upcoming]="step.state === 'upcoming'"
+          [attr.aria-current]="step.state === 'current' ? 'step' : null"
+        >
+          <div class="step-rail">
+            <span class="step-circle" aria-hidden="true">
+              <mat-icon>{{ step.state === 'completed' ? 'check' : step.icon }}</mat-icon>
+            </span>
+            @if (!isLast) {
+              <span class="step-connector" aria-hidden="true"></span>
+            }
+          </div>
+          <div class="step-text">
+            <span class="step-label">{{ step.label }}</span>
+            <span class="step-subtitle">{{ step.subtitle }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (req.status === TravelRequestStatus.Rejected) {
+      <div class="terminal-banner terminal-banner--rejected" role="status">
+        <mat-icon aria-hidden="true">cancel</mat-icon>
+        <span>
+          This travel request was declined during review. Create a new travel request if your
+          travel plans change.
+        </span>
+      </div>
+    } @else if (req.status === TravelRequestStatus.Cancelled) {
+      <div class="terminal-banner terminal-banner--cancelled" role="status">
+        <mat-icon aria-hidden="true">block</mat-icon>
+        <span>This travel request has been cancelled.</span>
+      </div>
+    }
 
     <mat-divider />
 
@@ -70,32 +112,37 @@
       </div>
       <div class="detail-item">
         <dt>Departure Date</dt>
-        <dd>{{ req.departureDate | date: 'fullDate' }}</dd>
+        <dd class="tms-tabular">{{ formatDateOnly(req.departureDate) | date: 'fullDate' }}</dd>
       </div>
       <div class="detail-item">
         <dt>Return Date</dt>
-        <dd>{{ req.returnDate | date: 'fullDate' }}</dd>
+        <dd class="tms-tabular">{{ formatDateOnly(req.returnDate) | date: 'fullDate' }}</dd>
       </div>
+      @if (tripDurationLabel(); as duration) {
+        <div class="detail-item">
+          <dt>Trip Duration</dt>
+          <dd class="tms-tabular">{{ duration }}</dd>
+        </div>
+      }
       <div class="detail-item">
         <dt>Estimated Cost</dt>
-        <dd class="cost-value">{{ req.estimatedCost | currency: 'INR' : 'symbol' : '1.2-2' }}</dd>
+        <dd class="cost-value tms-tabular">{{ formatInr(req.estimatedCost) }}</dd>
       </div>
       <div class="detail-item">
         <dt>Created At</dt>
-        <dd>{{ req.createdAtUtc | date: 'medium' }}</dd>
+        <dd class="tms-tabular">{{ req.createdAtUtc | date: 'medium' }}</dd>
       </div>
       <div class="detail-item">
         <dt>Submitted At</dt>
-        <dd>{{ req.submittedAtUtc ? (req.submittedAtUtc | date: 'medium') : 'Not yet submitted' }}</dd>
+        <dd class="tms-tabular">
+          {{ req.submittedAtUtc ? (req.submittedAtUtc | date: 'medium') : 'Not yet submitted' }}
+        </dd>
       </div>
     </dl>
 
     <div class="info-note">
       <mat-icon aria-hidden="true">info</mat-icon>
-      <span>
-        Policy violation checks run automatically upon submission. Detailed violation and approver
-        comment breakdowns are not yet exposed on this API endpoint.
-      </span>
+      <span>{{ guidanceMessage() }}</span>
     </div>
   </section>
 }

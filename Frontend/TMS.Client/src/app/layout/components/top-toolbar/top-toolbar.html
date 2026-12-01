@@ -1,20 +1,39 @@
 <mat-toolbar class="top-toolbar">
   <div class="toolbar-left">
-    @if (isHandset()) {
-      <button
-        mat-icon-button
-        type="button"
-        aria-label="Toggle navigation menu"
-        (click)="menuToggle.emit()"
-      >
-        <mat-icon>menu</mat-icon>
-      </button>
-      <span class="mobile-brand">TMS Portal</span>
-    }
+    <button
+      mat-icon-button
+      type="button"
+      class="menu-toggle-btn"
+      aria-label="Toggle navigation menu"
+      matTooltip="Toggle navigation menu"
+      (click)="menuToggle.emit()"
+    >
+      <mat-icon aria-hidden="true">menu</mat-icon>
+    </button>
+
+    <nav class="route-orientation" aria-label="Workspace orientation">
+      <span class="orientation-section">{{ orientation().section }}</span>
+      <mat-icon class="orientation-sep" aria-hidden="true">chevron_right</mat-icon>
+      <span class="orientation-view">{{ orientation().view }}</span>
+    </nav>
   </div>
 
   <div class="toolbar-right">
-    <span class="role-badge">{{ userRole() }}</span>
+    <button
+      mat-icon-button
+      type="button"
+      class="theme-toggle-btn"
+      (click)="themeService.toggle()"
+      [attr.aria-label]="
+        themeService.isDark() ? 'Switch to Light theme' : 'Switch to Dark theme'
+      "
+      [attr.aria-pressed]="themeService.isDark()"
+      [matTooltip]="themeService.isDark() ? 'Switch to Light theme' : 'Switch to Dark theme'"
+    >
+      <mat-icon aria-hidden="true">{{
+        themeService.isDark() ? 'light_mode' : 'dark_mode'
+      }}</mat-icon>
+    </button>
 
     <button
       mat-button
@@ -23,9 +42,14 @@
       [matMenuTriggerFor]="profileMenu"
       aria-label="Open user profile menu"
     >
-      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-      <span class="user-name">{{ userName() }}</span>
-      <mat-icon class="chevron" aria-hidden="true">expand_more</mat-icon>
+      <span class="profile-identity">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="user-meta">
+          <span class="user-name">{{ userName() }}</span>
+          <span class="user-role-subtitle">{{ userRole() }}</span>
+        </span>
+      </span>
+      <mat-icon class="chevron" iconPositionEnd aria-hidden="true">keyboard_arrow_down</mat-icon>
     </button>
 
     <mat-menu #profileMenu="matMenu" xPosition="before">
@@ -34,11 +58,22 @@
         @if (userEmail()) {
           <div class="menu-user-email">{{ userEmail() }}</div>
         }
-        <div class="menu-user-role">Role: {{ userRole() }}</div>
+        <div class="menu-user-role-pill">{{ userRole() }}</div>
       </div>
+
       <mat-divider />
-      <button mat-menu-item type="button" (click)="logout.emit()">
-        <mat-icon>logout</mat-icon>
+
+      <button mat-menu-item type="button" class="theme-menu-item" (click)="themeService.toggle()">
+        <mat-icon aria-hidden="true">{{
+          themeService.isDark() ? 'light_mode' : 'dark_mode'
+        }}</mat-icon>
+        <span>{{ themeService.isDark() ? 'Switch to Light theme' : 'Switch to Dark theme' }}</span>
+      </button>
+
+      <mat-divider />
+
+      <button mat-menu-item type="button" class="signout-item" (click)="logout.emit()">
+        <mat-icon aria-hidden="true">logout</mat-icon>
         <span>Sign out</span>
       </button>
     </mat-menu>

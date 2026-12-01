@@ -1,163 +1,343 @@
 <app-page-header
   title="My Trips"
-  subtitle="Integrated workspace for approved travel, itinerary context, expense claims, and reimbursements."
+  subtitle="View your approved and completed trips, open itinerary planning, or inspect claim and reimbursement details."
   [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'My Trips' }]"
 >
+  @if (selectedTrip()) {
+    <button mat-stroked-button type="button" (click)="closeTripDetails()">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+      All Trips
+    </button>
+  }
   <a mat-stroked-button routerLink="/travel-requests">All Travel Requests</a>
 </app-page-header>
 
 @if (isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading trips" />
-}
-
-@if (errorMessage()) {
-  <div class="error-panel tms-card" role="alert">
-    <span>{{ errorMessage() }}</span>
-    <button mat-stroked-button type="button" (click)="loadTrips()">Retry</button>
-  </div>
-} @else if (!isLoading() && trips().length === 0) {
+  <app-skeleton-loader variant="detail" label="Loading approved trips" />
+} @else if (errorMessage()) {
+  <app-error-banner
+    class="trips-error"
+    title="Unable to load approved trips"
+    [message]="errorMessage()!"
+    (retry)="loadTrips()"
+  />
+} @else if (trips().length === 0) {
   <app-empty-state
     icon="luggage"
     title="No approved trips yet"
-    message="Approved travel requests appear here so you can manage your trip expenses and track reimbursements."
+    message="Approved travel requests appear here so you can open your itinerary, manage expenses, and track reimbursements."
   >
     <a mat-flat-button color="primary" routerLink="/travel-requests">View Travel Requests</a>
   </app-empty-state>
-} @else if (trips().length > 0) {
-  <div class="trips-layout">
-    <aside class="trips-sidebar tms-card" aria-label="Approved trips">
-      <div class="sidebar-header">
-        <h2 class="sidebar-title">Approved Trips ({{ trips().length }})</h2>
+} @else if (selectedTrip(); as trip) {
+  <section class="trip-workspace tms-card">
+    <div class="workspace-header">
+      <div>
+        <span class="trip-kicker tms-tabular">Trip #{{ trip.id }}</span>
+        <h2 class="workspace-title">{{ trip.destination }}</h2>
+        <p class="workspace-purpose">{{ trip.purpose }}</p>
       </div>
-      <div class="trip-list">
-        @for (trip of trips(); track trip.id) {
-          <button
-            type="button"
-            class="trip-item"
-            [class.trip-item--active]="selectedTripId() === trip.id"
-            (click)="selectTrip(trip)"
-          >
-            <div class="trip-item-top">
-              <span class="trip-destination">{{ trip.destination }}</span>
-              <app-status-chip [status]="toTravelStatus(trip.status)" />
-            </div>
-            <div class="trip-purpose">{{ trip.purpose }}</div>
-            <div class="trip-dates">
-              {{ trip.departureDate | date: 'mediumDate' }} – {{ trip.returnDate | date: 'mediumDate' }}
-            </div>
-          </button>
-        }
+      <div class="workspace-header-actions">
+        <app-status-chip [status]="toTravelStatus(trip.status)" />
+        <a
+          mat-stroked-button
+          [routerLink]="['/itinerary']"
+          [queryParams]="{ tripId: trip.id }"
+        >
+          <mat-icon aria-hidden="true">timeline</mat-icon>
+          Open Itinerary
+        </a>
       </div>
-    </aside>
+    </div>
 
-    @if (selectedTrip(); as trip) {
-      <section class="trip-workspace tms-card">
-        <div class="workspace-header">
-          <div>
-            <span class="trip-kicker">Trip #{{ trip.id }}</span>
-            <h2 class="workspace-title">{{ trip.destination }}</h2>
-            <p class="workspace-purpose">{{ trip.purpose }}</p>
-          </div>
-          <app-status-chip [status]="toTravelStatus(trip.status)" />
-        </div>
+    <mat-tab-group animationDuration="150ms">
+      <mat-tab label="Trip & Summary">
+        <div class="tab-body">
+          <h3 class="subsection-title">Travel Request Information</h3>
+          <dl class="trip-details-grid">
+            <div>
+              <dt>Departure</dt>
+              <dd class="tms-tabular">
+                {{ formatDateOnly(trip.departureDate) | date: 'fullDate' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Return</dt>
+              <dd class="tms-tabular">
+                {{ formatDateOnly(trip.returnDate) | date: 'fullDate' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd class="tms-tabular">{{ tripDurationLabel(trip) }}</dd>
+            </div>
+            <div>
+              <dt>Travel Mode &amp; Class</dt>
+              <dd>{{ formatMode(trip.travelMode) }} — {{ formatClass(trip) }}</dd>
+            </div>
+            <div>
+              <dt>Estimated Budget</dt>
+              <dd class="tms-tabular">{{ formatInr(trip.estimatedCost) }}</dd>
+            </div>
+          </dl>
 
-        <mat-tab-group animationDuration="150ms">
-          <mat-tab label="Trip &amp; Itinerary">
-            <div class="tab-body">
-              <h3 class="subsection-title">Travel Request Information</h3>
-              <dl class="trip-details-grid">
-                <div>
-                  <dt>Departure</dt>
-                  <dd>{{ trip.departureDate | date: 'fullDate' }}</dd>
-                </div>
-                <div>
-                  <dt>Return</dt>
-                  <dd>{{ trip.returnDate | date: 'fullDate' }}</dd>
-                </div>
-                <div>
-                  <dt>Travel Mode &amp; Class</dt>
-                  <dd>{{ formatMode(trip.travelMode) }} — {{ formatClass(trip) }}</dd>
-                </div>
-                <div>
-                  <dt>Estimated Budget</dt>
-                  <dd>{{ trip.estimatedCost | currency: 'INR' : 'symbol' : '1.2-2' }}</dd>
-                </div>
-              </dl>
+          <mat-divider />
 
-              <mat-divider />
-
-              <div class="itinerary-section">
-                <h3 class="subsection-title">Itinerary</h3>
-                <div class="gap-notice" role="status">
-                  <mat-icon aria-hidden="true">info</mat-icon>
-                  <div>
-                    <strong>Itinerary segments not yet available from backend</strong>
-                    <p>
-                      The backend API currently provides trip dates, destination, and travel
-                      mode/class only. Detailed flight, rail, or hotel itinerary endpoints are not
-                      implemented yet.
-                    </p>
-                  </div>
-                </div>
+          <div class="guidance-section">
+            <div class="guidance-card" role="note">
+              <mat-icon aria-hidden="true">
+                {{ trip.status === TravelRequestStatus.Approved ? 'check_circle_outline' : 'info' }}
+              </mat-icon>
+              <div>
+                <strong>Trip Readiness &amp; Expense Claim Guidance</strong>
+                <p>
+                  @if (trip.status === TravelRequestStatus.Approved) {
+                    Your trip is approved. Use the Expense Claim tab to log trip expenses,
+                    attach JPG, PNG, or PDF receipts, and submit your claim for finance review.
+                  } @else {
+                    This trip has been marked Completed. You can review your submitted expense
+                    claim and reimbursement status in the adjacent tabs. New expense claims can
+                    only be started while a trip is in Approved status.
+                  }
+                </p>
               </div>
             </div>
-          </mat-tab>
+          </div>
+        </div>
+      </mat-tab>
 
-          <mat-tab label="Expense Claim">
-            <div class="tab-body">
-              <app-expense-claim-panel
-                [travelRequestId]="trip.id"
-                [tripStatus]="trip.status"
-                [departureDate]="trip.departureDate"
-                [returnDate]="trip.returnDate"
-                (claimChanged)="activeClaim.set($event)"
-              />
-            </div>
-          </mat-tab>
+      <mat-tab
+        [label]="
+          activeClaim()
+            ? 'Expense Claim (' + activeClaim()!.expenseItems.length + ')'
+            : 'Expense Claim'
+        "
+      >
+        <div class="tab-body">
+          <app-expense-claim-panel
+            [travelRequestId]="trip.id"
+            [tripStatus]="trip.status"
+            [departureDate]="trip.departureDate"
+            [returnDate]="trip.returnDate"
+            (claimChanged)="onTripClaimChanged(trip.id, $event)"
+          />
+        </div>
+      </mat-tab>
 
-          <mat-tab label="Reimbursement">
-            <div class="tab-body">
-              @if (selectedReimbursement(); as reimb) {
-                <div class="reimbursement-summary">
-                  <div class="reimb-top">
-                    <div>
-                      <span class="trip-kicker">Reimbursement #{{ reimb.reimbursementId }}</span>
-                      <h3 class="reimb-amount">
-                        {{ reimb.amount | currency: 'INR' : 'symbol' : '1.2-2' }}
-                      </h3>
-                    </div>
-                    <app-status-chip [status]="toReimbursementStatus(reimb.status)" />
-                  </div>
-                  <dl class="trip-details-grid">
-                    <div>
-                      <dt>Expense Claim ID</dt>
-                      <dd>#{{ reimb.expenseClaimId }}</dd>
-                    </div>
-                    <div>
-                      <dt>Created At</dt>
-                      <dd>{{ reimb.createdAtUtc | date: 'medium' }}</dd>
-                    </div>
-                    <div>
-                      <dt>Paid At</dt>
-                      <dd>{{ reimb.paidAtUtc ? (reimb.paidAtUtc | date: 'medium') : 'Pending payment' }}</dd>
-                    </div>
-                    <div>
-                      <dt>Payment Reference</dt>
-                      <dd>{{ reimb.paymentReference || '—' }}</dd>
-                    </div>
-                  </dl>
+      <mat-tab [label]="selectedReimbursement() ? 'Reimbursement (1)' : 'Reimbursement'">
+        <div class="tab-body">
+          @if (selectedReimbursement(); as reimb) {
+            <div class="reimbursement-summary">
+              <div class="reimb-top">
+                <div>
+                  <span class="trip-kicker tms-tabular">
+                    Reimbursement #{{ reimb.reimbursementId }}
+                  </span>
+                  <h3 class="reimb-amount tms-tabular">{{ formatInr(reimb.amount) }}</h3>
                 </div>
-              } @else {
-                <app-empty-state
-                  icon="account_balance_wallet"
-                  title="No reimbursement generated yet"
-                  message="Reimbursement records are created automatically once finance approves your submitted expense claim."
-                />
-              }
+                <app-status-chip [status]="toReimbursementStatus(reimb.status)" />
+              </div>
+              <dl class="trip-details-grid">
+                <div>
+                  <dt>Expense Claim ID</dt>
+                  <dd class="tms-tabular">#{{ reimb.expenseClaimId }}</dd>
+                </div>
+                <div>
+                  <dt>Created At</dt>
+                  <dd class="tms-tabular">{{ reimb.createdAtUtc | date: 'medium' }}</dd>
+                </div>
+                <div>
+                  <dt>Paid At</dt>
+                  <dd class="tms-tabular">
+                    {{ reimb.paidAtUtc ? (reimb.paidAtUtc | date: 'medium') : 'Pending payment' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Payment Reference</dt>
+                  <dd>{{ reimb.paymentReference || '—' }}</dd>
+                </div>
+              </dl>
             </div>
-          </mat-tab>
-        </mat-tab-group>
-      </section>
-    }
-  </div>
+          } @else {
+            <app-empty-state
+              icon="account_balance_wallet"
+              title="No reimbursement generated yet"
+              message="Reimbursement records are created automatically once finance approves your submitted expense claim."
+            />
+          }
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </section>
+} @else {
+  <mat-tab-group animationDuration="150ms" class="trips-tabs">
+    <mat-tab [label]="'Active Trips (' + activeTrips().length + ')'">
+      <div class="tab-section">
+        <section class="tms-card trips-toolbar">
+          <div class="sidebar-badges">
+            <span class="summary-pill tms-tabular">
+              Active Trips ({{ activeTrips().length }})
+            </span>
+            <span class="summary-pill tms-tabular">
+              With Reimbursements ({{ reimbursementCount() }})
+            </span>
+          </div>
+
+          <mat-chip-listbox
+            aria-label="Filter trips by status"
+            [value]="tripFilter()"
+            (change)="onFilterChange($event.value ?? 'ALL')"
+          >
+            <mat-chip-option value="ALL">All ({{ activeTrips().length }})</mat-chip-option>
+            <mat-chip-option value="APPROVED">Approved ({{ approvedCount() }})</mat-chip-option>
+            <mat-chip-option value="COMPLETED">Completed ({{ completedCount() }})</mat-chip-option>
+          </mat-chip-listbox>
+        </section>
+
+        @if (filteredActiveTrips().length === 0) {
+          <app-empty-state
+            icon="filter_alt_off"
+            title="No active trips match this filter"
+            message="Trips with approved or rejected expense claims are listed in the History tab."
+          >
+            @if (tripFilter() !== 'ALL') {
+              <button mat-stroked-button type="button" (click)="onFilterChange('ALL')">
+                Show All Active Trips
+              </button>
+            }
+          </app-empty-state>
+        } @else {
+          <div class="trips-grid">
+            @for (trip of filteredActiveTrips(); track trip.id) {
+              <article class="tms-card trip-card">
+                <div class="trip-card-top">
+                  <div>
+                    <span class="trip-kicker tms-tabular">Trip #{{ trip.id }}</span>
+                    <h2 class="trip-card-title">{{ trip.destination }}</h2>
+                  </div>
+                  <app-status-chip [status]="toTravelStatus(trip.status)" />
+                </div>
+
+                <p class="trip-card-purpose">{{ trip.purpose }}</p>
+
+                <dl class="trip-card-meta">
+                  <div>
+                    <dt>Dates</dt>
+                    <dd class="tms-tabular">
+                      {{ formatDateOnly(trip.departureDate) | date: 'mediumDate' }} –
+                      {{ formatDateOnly(trip.returnDate) | date: 'mediumDate' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Duration</dt>
+                    <dd class="tms-tabular">{{ tripDurationLabel(trip) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Mode &amp; Class</dt>
+                    <dd>{{ formatMode(trip.travelMode) }} — {{ formatClass(trip) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Estimated Budget</dt>
+                    <dd class="tms-tabular">{{ formatInr(trip.estimatedCost) }}</dd>
+                  </div>
+                </dl>
+
+                <div class="trip-card-actions">
+                  <a
+                    mat-stroked-button
+                    [routerLink]="['/itinerary']"
+                    [queryParams]="{ tripId: trip.id }"
+                  >
+                    <mat-icon aria-hidden="true">timeline</mat-icon>
+                    Itinerary
+                  </a>
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    (click)="openTripDetails(trip.id)"
+                  >
+                    <mat-icon aria-hidden="true">visibility</mat-icon>
+                    Details
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    </mat-tab>
+
+    <mat-tab [label]="'History (' + historyTrips().length + ')'">
+      <div class="tab-section">
+        @if (historyTrips().length === 0) {
+          <app-empty-state
+            icon="history"
+            title="No trip history yet"
+            message="Trips whose expense claims have been approved or rejected by Finance will appear here."
+          />
+        } @else {
+          <div class="trips-grid">
+            @for (trip of historyTrips(); track trip.id) {
+              <article class="tms-card trip-card">
+                <div class="trip-card-top">
+                  <div>
+                    <span class="trip-kicker tms-tabular">Trip #{{ trip.id }}</span>
+                    <h2 class="trip-card-title">{{ trip.destination }}</h2>
+                  </div>
+                  @if (getTripClaim(trip.id); as claim) {
+                    <app-status-chip [status]="toClaimStatus(claim.status)" />
+                  }
+                </div>
+
+                <p class="trip-card-purpose">{{ trip.purpose }}</p>
+
+                <dl class="trip-card-meta">
+                  <div>
+                    <dt>Dates</dt>
+                    <dd class="tms-tabular">
+                      {{ formatDateOnly(trip.departureDate) | date: 'mediumDate' }} –
+                      {{ formatDateOnly(trip.returnDate) | date: 'mediumDate' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Duration</dt>
+                    <dd class="tms-tabular">{{ tripDurationLabel(trip) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Mode &amp; Class</dt>
+                    <dd>{{ formatMode(trip.travelMode) }} — {{ formatClass(trip) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Estimated Budget</dt>
+                    <dd class="tms-tabular">{{ formatInr(trip.estimatedCost) }}</dd>
+                  </div>
+                </dl>
+
+                <div class="trip-card-actions">
+                  <a
+                    mat-stroked-button
+                    [routerLink]="['/itinerary']"
+                    [queryParams]="{ tripId: trip.id }"
+                  >
+                    <mat-icon aria-hidden="true">timeline</mat-icon>
+                    Itinerary
+                  </a>
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    (click)="openTripDetails(trip.id)"
+                  >
+                    <mat-icon aria-hidden="true">visibility</mat-icon>
+                    Details
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
 }

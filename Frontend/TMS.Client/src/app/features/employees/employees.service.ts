@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CreateEmployeePayload, EmployeeDto, RoleDto } from './employees.models';
+import {
+  CreateEmployeePayload,
+  EmployeeDto,
+  RoleDto,
+  UpdateEmployeePayload,
+} from './employees.models';
 
 @Injectable({ providedIn: 'root' })
 export class EmployeesService {
@@ -20,6 +25,10 @@ export class EmployeesService {
 
   create(payload: CreateEmployeePayload): Observable<EmployeeDto> {
     return this.http.post<EmployeeDto>(this.employeesUrl, payload);
+  }
+
+  update(employeeId: number, payload: UpdateEmployeePayload): Observable<EmployeeDto> {
+    return this.http.put<EmployeeDto>(`${this.employeesUrl}/${employeeId}`, payload);
   }
 
   getRoles(): Observable<RoleDto[]> {

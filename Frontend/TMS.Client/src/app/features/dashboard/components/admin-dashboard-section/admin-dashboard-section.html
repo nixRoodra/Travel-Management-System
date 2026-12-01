@@ -1,0 +1,130 @@
+<section class="admin-dashboard-section" aria-labelledby="admin-overview-heading">
+  <div class="section-header">
+    <h2 id="admin-overview-heading" class="section-heading">Organization Overview</h2>
+    <p class="section-subtitle">
+      Directory headcount, role distribution, and recent staff onboarding
+    </p>
+  </div>
+
+  <section class="kpi-grid" aria-label="Organization metrics">
+    <app-kpi-card
+      label="Total Employees"
+      [value]="employees().length"
+      subtitle="Active staff directory"
+      icon="groups"
+      routerLink="/admin/employees"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Departments"
+      [value]="distinctDepartmentCount()"
+      subtitle="Distinct departments represented"
+      icon="corporate_fare"
+      routerLink="/admin/employees"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Active Roles"
+      [value]="roles().length"
+      subtitle="Configured portal access roles"
+      icon="admin_panel_settings"
+      routerLink="/admin/employees"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Managers &amp; Leads"
+      [value]="managerCount()"
+      [subtitle]="managerSharePercent() + '% of workforce'"
+      icon="supervisor_account"
+      routerLink="/admin/employees"
+      [compact]="isCompact()"
+    />
+  </section>
+
+  <section class="admin-panels">
+    <section class="panel tms-card" aria-labelledby="role-distribution-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="role-distribution-title" class="panel-title">Role Distribution</h2>
+          <p class="panel-subtitle">Workforce breakdown by portal role</p>
+        </div>
+      </div>
+
+      <ul class="role-bars-list">
+        @for (item of roleDistribution(); track item.roleName) {
+          <li class="role-bar-item">
+            <div class="role-bar-meta">
+              <span class="role-name">{{ item.roleName }}</span>
+              <span class="role-stats tms-tabular">{{ item.count }} ({{ item.percent }}%)</span>
+            </div>
+            <div class="role-track" aria-hidden="true">
+              <span
+                class="role-fill"
+                [style.width.%]="item.percent"
+                [style.background-color]="item.colorVar"
+              ></span>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="panel tms-card" aria-labelledby="recent-staff-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="recent-staff-title" class="panel-title">Recently Onboarded Staff</h2>
+          <p class="panel-subtitle">Latest employee accounts created</p>
+        </div>
+        <a mat-button routerLink="/admin/employees" class="panel-action-link">View all</a>
+      </div>
+
+      @if (recentEmployees().length === 0) {
+        <app-empty-state
+          icon="person_add"
+          title="No employees onboarded yet"
+          message="Create an employee profile to populate the organization directory."
+        >
+          <a mat-flat-button color="primary" routerLink="/admin/employees/new">Add Employee</a>
+        </app-empty-state>
+      } @else {
+        <div class="table-scroll">
+          <table mat-table [dataSource]="recentEmployees()" class="tms-table">
+            <ng-container matColumnDef="employee">
+              <th mat-header-cell *matHeaderCellDef>Employee</th>
+              <td mat-cell *matCellDef="let emp">
+                <div class="cell-primary">{{ emp.fullName }}</div>
+                <div class="cell-secondary tms-tabular">{{ emp.employeeCode }}</div>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="department">
+              <th mat-header-cell *matHeaderCellDef>Department</th>
+              <td mat-cell *matCellDef="let emp">
+                <span class="cell-department">{{ emp.departmentName }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="role">
+              <th mat-header-cell *matHeaderCellDef>Role</th>
+              <td mat-cell *matCellDef="let emp">
+                <span class="role-pill">{{ emp.roleName }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="onboarded">
+              <th mat-header-cell *matHeaderCellDef class="col-right">Onboarded</th>
+              <td mat-cell *matCellDef="let emp" class="col-right">
+                <span class="cell-nowrap tms-tabular">
+                  {{ formatDate(emp.tmsAccountCreatedAt) | date: 'mediumDate' }}
+                </span>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="staffColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: staffColumns"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</section>

@@ -25,7 +25,7 @@
       [disabled]="isSubmittingDecision()"
       (click)="openRejectDialog()"
     >
-      Reject
+      Reject Claim
     </button>
     <button
       mat-flat-button
@@ -40,23 +40,25 @@
 </app-page-header>
 
 @if (isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading expense claim details" />
+  <app-skeleton-loader variant="detail" label="Loading expense claim details" />
 }
 
 @if (errorMessage()) {
-  <div class="error-panel tms-card" role="alert">
-    <span>{{ errorMessage() }}</span>
-    <button mat-stroked-button type="button" (click)="loadClaimData()">Retry</button>
-  </div>
+  <app-error-banner
+    class="detail-error"
+    title="Unable to load expense claim details"
+    [message]="errorMessage()!"
+    (retry)="reloadDetail()"
+  />
 }
 
-@if (claim(); as detail) {
+@if (!isLoading() && claim(); as detail) {
   <div class="review-layout">
     <div class="main-column">
       <section class="tms-card summary-card">
         <div class="summary-top">
           <div>
-            <span class="kicker">{{ detail.employeeName }} ({{ detail.employeeCode }})</span>
+            <span class="kicker">{{ detail.employeeName }} (<span class="tms-tabular">{{ detail.employeeCode }}</span>)</span>
             <h2 class="trip-heading">{{ detail.destination }}</h2>
             <p class="trip-purpose">{{ detail.purpose }}</p>
           </div>
@@ -68,21 +70,24 @@
         <dl class="meta-grid">
           <div>
             <dt>Travel Dates</dt>
-            <dd>{{ detail.departureDate | date: 'mediumDate' }} – {{ detail.returnDate | date: 'mediumDate' }}</dd>
+            <dd class="tms-tabular cell-nowrap">
+              {{ formatDateOnly(detail.departureDate) | date: 'mediumDate' }} –
+              {{ formatDateOnly(detail.returnDate) | date: 'mediumDate' }}
+            </dd>
           </div>
           <div>
             <dt>Submitted At</dt>
-            <dd>{{ detail.submittedAtUtc | date: 'medium' }}</dd>
+            <dd class="tms-tabular cell-nowrap">{{ detail.submittedAtUtc | date: 'medium' }}</dd>
           </div>
           <div>
             <dt>Total Claimed Amount</dt>
-            <dd class="total-amount">
-              {{ detail.totalClaimedAmount | currency: 'INR' : 'symbol' : '1.2-2' }}
+            <dd class="total-amount tms-tabular cell-nowrap">
+              {{ formatAmount(detail.totalClaimedAmount) }}
             </dd>
           </div>
           <div>
             <dt>Line Items</dt>
-            <dd>{{ detail.expenseItems.length }}</dd>
+            <dd class="tms-tabular">{{ detail.expenseItems.length }}</dd>
           </div>
         </dl>
       </section>
@@ -101,7 +106,11 @@
             <table mat-table [dataSource]="detail.expenseItems" class="tms-table">
               <ng-container matColumnDef="expenseDate">
                 <th mat-header-cell *matHeaderCellDef>Date</th>
-                <td mat-cell *matCellDef="let item">{{ item.expenseDate | date: 'mediumDate' }}</td>
+                <td mat-cell *matCellDef="let item">
+                  <span class="tms-tabular cell-nowrap">
+                    {{ formatDateOnly(item.expenseDate) | date: 'mediumDate' }}
+                  </span>
+                </td>
               </ng-container>
 
               <ng-container matColumnDef="description">
@@ -110,9 +119,11 @@
               </ng-container>
 
               <ng-container matColumnDef="amount">
-                <th mat-header-cell *matHeaderCellDef>Amount</th>
-                <td mat-cell *matCellDef="let item" class="amount-cell">
-                  {{ item.amount | currency: 'INR' : 'symbol' : '1.2-2' }}
+                <th mat-header-cell *matHeaderCellDef class="col-right">Amount</th>
+                <td mat-cell *matCellDef="let item" class="col-right">
+                  <span class="amount-cell tms-tabular cell-nowrap">
+                    {{ formatAmount(item.amount) }}
+                  </span>
                 </td>
               </ng-container>
 
@@ -125,27 +136,39 @@
                     <div class="receipt-list">
                       @for (receipt of item.receipts; track receipt.receiptId) {
                         <div class="receipt-chip">
-                          <span class="receipt-name" [matTooltip]="receipt.fileName">{{ receipt.fileName }}</span>
+                          <span class="receipt-name" [matTooltip]="receipt.fileName">
+                            {{ receipt.fileName }}
+                          </span>
                           <div class="receipt-actions">
                             <button
                               mat-icon-button
                               type="button"
                               class="receipt-icon-btn"
+                              [disabled]="isViewingReceipt(receipt.receiptId)"
                               (click)="viewReceipt(item, receipt)"
                               [matTooltip]="'View ' + receipt.fileName"
-                              aria-label="View receipt"
+                              [attr.aria-label]="'View ' + receipt.fileName"
                             >
-                              <mat-icon>visibility</mat-icon>
+                              @if (isViewingReceipt(receipt.receiptId)) {
+                                <mat-spinner [diameter]="16" />
+                              } @else {
+                                <mat-icon aria-hidden="true">visibility</mat-icon>
+                              }
                             </button>
                             <button
                               mat-icon-button
                               type="button"
                               class="receipt-icon-btn"
+                              [disabled]="isDownloadingReceipt(receipt.receiptId)"
                               (click)="downloadReceipt(item, receipt)"
                               [matTooltip]="'Download ' + receipt.fileName"
-                              aria-label="Download receipt"
+                              [attr.aria-label]="'Download ' + receipt.fileName"
                             >
-                              <mat-icon>download</mat-icon>
+                              @if (isDownloadingReceipt(receipt.receiptId)) {
+                                <mat-spinner [diameter]="16" />
+                              } @else {
+                                <mat-icon aria-hidden="true">download</mat-icon>
+                              }
                             </button>
                           </div>
                         </div>
@@ -174,7 +197,7 @@
             <li class="history-entry">
               <div class="history-top">
                 <app-status-chip [status]="toReviewDecisionStatus(entry.decision)" />
-                <span class="history-date">{{ entry.reviewedAtUtc | date: 'medium' }}</span>
+                <span class="history-date tms-tabular">{{ entry.reviewedAtUtc | date: 'medium' }}</span>
               </div>
               <div class="history-reviewer">{{ entry.financeEmployeeName }}</div>
               @if (entry.comments) {

@@ -1,10 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { ThemeService } from '../../../core/services/theme.service';
 import { UserRole } from '../../../shared/models/role.model';
+import { resolveRouteOrientation } from '../../navigation.config';
 
 @Component({
   selector: 'app-top-toolbar',
@@ -15,12 +21,16 @@ import { UserRole } from '../../../shared/models/role.model';
     MatIconModule,
     MatMenuModule,
     MatDividerModule,
+    MatTooltipModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './top-toolbar.html',
   styleUrl: './top-toolbar.scss',
 })
 export class TopToolbar {
+  private readonly router = inject(Router);
+  protected readonly themeService = inject(ThemeService);
+
   readonly isHandset = input<boolean>(false);
   readonly userName = input.required<string>();
   readonly userEmail = input<string>('');
@@ -28,6 +38,19 @@ export class TopToolbar {
 
   readonly menuToggle = output<void>();
   readonly logout = output<void>();
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+      takeUntilDestroyed(),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly orientation = computed(() =>
+    resolveRouteOrientation(this.currentUrl(), this.userRole()),
+  );
 
   protected readonly initials = computed(() => {
     const parts = this.userName().trim().split(/\s+/).filter(Boolean);

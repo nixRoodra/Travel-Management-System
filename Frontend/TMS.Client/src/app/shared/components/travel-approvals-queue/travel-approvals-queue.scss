@@ -1,12 +1,5 @@
-.error-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--tms-space-4);
+.queue-error {
   margin-bottom: var(--tms-space-4);
-  background-color: var(--tms-status-rejected-bg);
-  border-color: var(--tms-status-rejected-border);
-  color: var(--tms-status-rejected-fg);
 }
 
 .approvals-card {
@@ -29,14 +22,32 @@
 
 .tms-table {
   width: 100%;
+
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding-left: var(--tms-space-2);
+    padding-right: var(--tms-space-2);
+  }
+
+  .mat-mdc-header-cell:first-child,
+  .mat-mdc-cell:first-child {
+    padding-left: var(--tms-space-4);
+  }
+
+  .mat-mdc-header-cell:last-child,
+  .mat-mdc-cell:last-child {
+    padding-right: var(--tms-space-4);
+  }
 }
 
 .cell-primary {
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--tms-text-primary);
 }
 
 .cell-secondary {
+  margin-top: var(--tms-space-1);
   font-size: 0.75rem;
   color: var(--tms-text-muted);
   max-width: 260px;
@@ -45,8 +56,18 @@
   text-overflow: ellipsis;
 }
 
+.nowrap-cell {
+  white-space: nowrap;
+}
+
+.col-right {
+  text-align: right;
+}
+
 .amount-cell {
   font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .actions-header,
@@ -58,4 +79,11 @@
 .comments-cell {
   max-width: 260px;
   color: var(--tms-text-secondary);
+}
+
+@media (max-width: 767.98px) {
+  .clear-search-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

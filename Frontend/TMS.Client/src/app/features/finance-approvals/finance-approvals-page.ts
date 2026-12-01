@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -25,8 +33,8 @@ import { FinanceApprovalsService } from './finance-approvals.service';
       [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Travel Approvals' }]"
     >
       <button mat-stroked-button type="button" [disabled]="isLoading()" (click)="loadApprovals()">
-        <mat-icon>refresh</mat-icon>
-        Refresh
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Refresh Queue
       </button>
     </app-page-header>
 
@@ -47,6 +55,7 @@ export class FinanceApprovalsPage implements OnInit {
   private readonly approvalsService = inject(FinanceApprovalsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isLoading = signal(false);
   protected readonly actingRequestId = signal<number | null>(null);
@@ -66,7 +75,10 @@ export class FinanceApprovalsPage implements OnInit {
       pending: this.approvalsService.getPending(),
       history: this.approvalsService.getHistory(),
     })
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(
+        finalize(() => this.isLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: ({ pending, history }) => {
           this.pending.set(pending);
@@ -93,12 +105,15 @@ export class FinanceApprovalsPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((comments) => {
-      if (comments === null || comments === undefined) {
-        return;
-      }
-      this.submitDecision(item.travelRequestId, 'approve', comments);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((comments) => {
+        if (comments === null || comments === undefined) {
+          return;
+        }
+        this.submitDecision(item.travelRequestId, 'approve', comments);
+      });
   }
 
   protected openRejectDialog(item: TravelApprovalItemDto): void {
@@ -115,12 +130,15 @@ export class FinanceApprovalsPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((comments) => {
-      if (!comments) {
-        return;
-      }
-      this.submitDecision(item.travelRequestId, 'reject', comments);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((comments) => {
+        if (!comments) {
+          return;
+        }
+        this.submitDecision(item.travelRequestId, 'reject', comments);
+      });
   }
 
   private submitDecision(
@@ -135,7 +153,12 @@ export class FinanceApprovalsPage implements OnInit {
         ? this.approvalsService.approve(travelRequestId, comments)
         : this.approvalsService.reject(travelRequestId, comments);
 
-    request$.pipe(finalize(() => this.actingRequestId.set(null))).subscribe({
+    request$
+      .pipe(
+        finalize(() => this.actingRequestId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
       next: () => {
         this.notifications.success(
           decision === 'approve'

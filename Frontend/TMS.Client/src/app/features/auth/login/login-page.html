@@ -1,19 +1,21 @@
 <mat-card class="login-card tms-card" appearance="outlined">
   <div class="login-brand">
     <div class="brand-mark" aria-hidden="true">
-      <mat-icon>flight</mat-icon>
+      <mat-icon>flight_takeoff</mat-icon>
     </div>
     <div>
       <h1 class="login-title">TMS Portal</h1>
-      <p class="login-subtitle">Sign in to manage travel requests &amp; expenses</p>
+      <p class="login-subtitle">Travel &amp; Expense Management</p>
     </div>
   </div>
 
   @if (errorMessage()) {
-    <div class="error-banner" role="alert">
-      <mat-icon aria-hidden="true">error_outline</mat-icon>
-      <span>{{ errorMessage() }}</span>
-    </div>
+    <app-error-banner
+      class="login-error-banner"
+      [showRetry]="false"
+      title="Sign-in failed"
+      [message]="errorMessage()!"
+    />
   }
 
   <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
@@ -48,8 +50,9 @@
         (click)="togglePasswordVisibility()"
         [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
         [attr.aria-pressed]="!hidePassword()"
+        [matTooltip]="hidePassword() ? 'Show password' : 'Hide password'"
       >
-        <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        <mat-icon aria-hidden="true">{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
       </button>
       @if (loginForm.controls.password.hasError('required') && loginForm.controls.password.touched) {
         <mat-error>Password is required</mat-error>
@@ -60,15 +63,17 @@
       mat-flat-button
       color="primary"
       type="submit"
-      class="submit-button"
+      class="submit-button tms-btn-lg"
       [disabled]="isSubmitting()"
     >
-      @if (isSubmitting()) {
-        <mat-spinner diameter="18" aria-hidden="true" />
-        <span>Signing in...</span>
-      } @else {
-        <span>Sign in</span>
-      }
+      <span class="submit-btn-content">
+        @if (isSubmitting()) {
+          <mat-spinner diameter="18" aria-hidden="true" />
+          <span>Signing in...</span>
+        } @else {
+          <span>Sign in</span>
+        }
+      </span>
     </button>
   </form>
 

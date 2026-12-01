@@ -1,0 +1,83 @@
+<app-page-header
+  title="Itinerary"
+  subtitle="Select a trip to plan activities, view your chronological timeline, and manage associated expenses."
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Itinerary' }]"
+>
+  @if (selectedTrip(); as trip) {
+    <a mat-stroked-button routerLink="/my-trips" [queryParams]="{ tripId: trip.id }">
+      Open in My Trips
+    </a>
+    <a mat-stroked-button routerLink="/expense-claims" [queryParams]="{ tripId: trip.id }">
+      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+      Open Expense Claim
+    </a>
+  }
+</app-page-header>
+
+@if (isLoading()) {
+  <app-skeleton-loader variant="detail" label="Loading approved trips" />
+} @else if (errorMessage()) {
+  <app-error-banner
+    class="itinerary-error"
+    title="Unable to load approved trips"
+    [message]="errorMessage()!"
+    (retry)="loadTrips()"
+  />
+} @else if (trips().length === 0) {
+  <app-empty-state
+    icon="timeline"
+    title="No approved trips yet"
+    message="Approved travel requests appear here so you can organize your itinerary timeline and trip expenses."
+  >
+    <a mat-flat-button color="primary" routerLink="/travel-requests">View Travel Requests</a>
+  </app-empty-state>
+} @else {
+  <section class="tms-card selector-bar">
+    <div class="selector-row">
+      <mat-form-field
+        appearance="outline"
+        class="trip-select tms-field-compact"
+        subscriptSizing="dynamic"
+      >
+        <mat-label>Select Trip</mat-label>
+        <mat-select [value]="selectedTripId()" (selectionChange)="selectTripById($event.value)">
+          @for (trip of trips(); track trip.id) {
+            <mat-option [value]="trip.id">
+              #{{ trip.id }} — {{ trip.destination }} ({{
+                formatDateOnly(trip.departureDate) | date: 'mediumDate'
+              }}) ·
+              {{ trip.status === TravelRequestStatus.Approved ? 'Approved' : 'Completed' }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (selectedTrip(); as trip) {
+        <div class="selected-trip-meta">
+          <span class="trip-dates tms-tabular">
+            {{ formatDateOnly(trip.departureDate) | date: 'mediumDate' }} –
+            {{ formatDateOnly(trip.returnDate) | date: 'mediumDate' }}
+          </span>
+          <app-status-chip [status]="toTravelStatus(trip.status)" />
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (selectedTrip(); as trip) {
+    <section class="tms-card workspace-card">
+      <div class="workspace-body">
+        <app-travel-activities-panel
+          [travelRequestId]="trip.id"
+          [tripStatus]="trip.status"
+          [departureDate]="trip.departureDate"
+          [returnDate]="trip.returnDate"
+          [expenseItems]="activeClaim()?.expenseItems ?? []"
+          [claimStatus]="activeClaim()?.status ?? null"
+          (activityDeleted)="refreshClaim()"
+          (expenseChanged)="refreshClaim()"
+        />
+      </div>
+    </section>
+  }
+}

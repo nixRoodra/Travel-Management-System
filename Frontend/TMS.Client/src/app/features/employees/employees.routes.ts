@@ -11,4 +11,9 @@ export const EMPLOYEE_ADMIN_ROUTES: Routes = [
     title: 'Create Employee — TMS Portal',
     loadComponent: () => import('./create-employee-page').then((m) => m.CreateEmployeePage),
   },
+  {
+    path: ':id/edit',
+    title: 'Edit Employee — TMS Portal',
+    loadComponent: () => import('./edit-employee-page').then((m) => m.EditEmployeePage),
+  },
 ];

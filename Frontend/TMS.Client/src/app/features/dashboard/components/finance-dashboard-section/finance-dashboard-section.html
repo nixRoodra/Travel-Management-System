@@ -1,0 +1,207 @@
+<section class="finance-dashboard-section" aria-labelledby="finance-workspace-heading">
+  <div class="section-header">
+    <h2 id="finance-workspace-heading" class="section-heading">Finance Workspace</h2>
+    <p class="section-subtitle">
+      Live travel approvals, expense claim audits, and reimbursement payouts
+    </p>
+  </div>
+
+  <section class="kpi-grid" aria-label="Finance operations summary">
+    <app-kpi-card
+      label="Travel Approvals"
+      [value]="pendingApprovals().length"
+      subtitle="Manager-approved trips awaiting finance"
+      icon="flight_takeoff"
+      routerLink="/finance/approvals"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Expense Reviews"
+      [value]="submittedClaims().length"
+      [subtitle]="'Claimed: ' + formatInr(totalClaimedAmount())"
+      icon="receipt_long"
+      routerLink="/finance/expense-reviews"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Pending Payouts"
+      [value]="pendingReimbursements().length"
+      subtitle="Approved claims awaiting settlement"
+      icon="account_balance_wallet"
+      routerLink="/finance/reimbursements"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Payable Total"
+      [value]="formatInr(totalPayableAmount())"
+      subtitle="Total pending disbursements"
+      icon="currency_rupee"
+      routerLink="/finance/reimbursements"
+      [compact]="isCompact()"
+    />
+  </section>
+
+  <section class="finance-queues-grid" aria-label="Finance priority queues">
+    <section class="panel tms-card" aria-labelledby="submitted-claims-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="submitted-claims-title" class="panel-title">Submitted Expense Claims</h2>
+          <p class="panel-subtitle">Claims awaiting receipt audit</p>
+        </div>
+        <a mat-button routerLink="/finance/expense-reviews" class="panel-action-link">View all</a>
+      </div>
+
+      @if (previewClaims().length === 0) {
+        <app-empty-state
+          icon="receipt_long"
+          title="No expense claims in queue"
+          message="Submitted employee expense claims will appear here for finance review."
+        />
+      } @else {
+        <ul class="queue-list">
+          @for (item of previewClaims(); track item.expenseClaimId) {
+            <li>
+              <a
+                class="queue-row"
+                [routerLink]="['/finance/expense-reviews', item.expenseClaimId]"
+              >
+                <div class="queue-main">
+                  <div class="queue-title">
+                    {{ item.employeeName }}
+                    <span class="queue-code tms-tabular">{{ item.employeeCode }}</span>
+                  </div>
+                  <div class="queue-subtitle">
+                    {{ item.destination }} ·
+                    <span class="tms-tabular">
+                      {{ item.expenseItemCount }}
+                      {{ item.expenseItemCount === 1 ? 'item' : 'items' }}
+                    </span>
+                  </div>
+                </div>
+                <div class="queue-meta">
+                  <span class="cell-nowrap tms-tabular cell-amount">
+                    {{ formatInr(item.totalClaimedAmount) }}
+                  </span>
+                  <app-status-chip [status]="toExpenseClaimStatus(item.status)" />
+                </div>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel tms-card" aria-labelledby="pending-reimbursements-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="pending-reimbursements-title" class="panel-title">Pending Reimbursements</h2>
+          <p class="panel-subtitle">Approved claims ready for payment recording</p>
+        </div>
+        <a mat-button routerLink="/finance/reimbursements" class="panel-action-link">View all</a>
+      </div>
+
+      @if (previewReimbursements().length === 0) {
+        <app-empty-state
+          icon="payments"
+          title="No pending payouts"
+          message="Approved expense claims awaiting disbursement will appear here."
+        />
+      } @else {
+        <ul class="queue-list">
+          @for (item of previewReimbursements(); track item.reimbursementId) {
+            <li>
+              <a
+                class="queue-row"
+                [routerLink]="['/finance/reimbursements', item.reimbursementId]"
+              >
+                <div class="queue-main">
+                  <div class="queue-title">
+                    {{ item.employeeName }}
+                    <span class="queue-code tms-tabular">Claim #{{ item.expenseClaimId }}</span>
+                  </div>
+                  <div class="queue-subtitle">{{ item.destination }}</div>
+                </div>
+                <div class="queue-meta">
+                  <span class="cell-nowrap tms-tabular cell-amount">
+                    {{ formatInr(item.amount) }}
+                  </span>
+                  <app-status-chip [status]="toReimbursementStatus(item.status)" />
+                </div>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section
+      class="panel tms-card finance-queue--wide"
+      aria-labelledby="finance-travel-approvals-title"
+    >
+      <div class="panel-header">
+        <div>
+          <h2 id="finance-travel-approvals-title" class="panel-title">Travel Approvals</h2>
+          <p class="panel-subtitle">Requests awaiting finance budget approval</p>
+        </div>
+        <a mat-button routerLink="/finance/approvals" class="panel-action-link">View all</a>
+      </div>
+
+      @if (previewApprovals().length === 0) {
+        <app-empty-state
+          icon="fact_check"
+          title="No travel approvals pending"
+          message="Manager-approved travel requests awaiting finance review will appear here."
+        />
+      } @else {
+        <div class="table-scroll">
+          <table mat-table [dataSource]="previewApprovals()" class="tms-table">
+            <ng-container matColumnDef="employee">
+              <th mat-header-cell *matHeaderCellDef>Employee</th>
+              <td mat-cell *matCellDef="let item">
+                <a class="row-link" routerLink="/finance/approvals">{{ item.employeeName }}</a>
+                <div class="cell-secondary tms-tabular">{{ item.employeeCode }}</div>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="destination">
+              <th mat-header-cell *matHeaderCellDef>Destination</th>
+              <td mat-cell *matCellDef="let item">
+                <div class="cell-primary">{{ item.travelRequest.destination }}</div>
+                <div class="cell-secondary">{{ item.travelRequest.purpose }}</div>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="dates">
+              <th mat-header-cell *matHeaderCellDef>Dates</th>
+              <td mat-cell *matCellDef="let item">
+                <span class="cell-nowrap tms-tabular">
+                  {{ formatDateOnly(item.travelRequest.departureDate) | date: 'mediumDate' }} –
+                  {{ formatDateOnly(item.travelRequest.returnDate) | date: 'mediumDate' }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="estimatedCost">
+              <th mat-header-cell *matHeaderCellDef class="col-right">Est. Cost</th>
+              <td mat-cell *matCellDef="let item" class="col-right">
+                <span class="cell-nowrap tms-tabular cell-amount">
+                  {{ formatInr(item.travelRequest.estimatedCost) }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let item">
+                <app-status-chip status="PendingFinanceApproval" />
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="approvalColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: approvalColumns"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+</section>

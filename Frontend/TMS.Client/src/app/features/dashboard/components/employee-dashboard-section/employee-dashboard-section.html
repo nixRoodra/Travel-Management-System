@@ -1,0 +1,141 @@
+<section class="kpi-grid" aria-label="Travel and reimbursement summary">
+  <app-kpi-card
+    label="Draft Requests"
+    [value]="draftCount()"
+    subtitle="Ready to complete and submit"
+    icon="edit_note"
+    routerLink="/travel-requests"
+    [compact]="isCompact()"
+  />
+
+  <app-kpi-card
+    label="Pending Approval"
+    [value]="pendingApprovalCount()"
+    subtitle="Awaiting manager or finance review"
+    icon="schedule"
+    routerLink="/travel-requests"
+    [compact]="isCompact()"
+  />
+
+  <app-kpi-card
+    label="Approved & Active Trips"
+    [value]="approvedTripsCount()"
+    subtitle="Eligible for expense claims"
+    icon="flight_takeoff"
+    routerLink="/my-trips"
+    [compact]="isCompact()"
+  />
+
+  <app-kpi-card
+    label="Pending Reimbursement"
+    [value]="formatInr(pendingReimbursementAmount())"
+    subtitle="Approved claims awaiting payout"
+    icon="account_balance_wallet"
+    routerLink="/reimbursements"
+    [compact]="isCompact()"
+  />
+</section>
+
+<section class="dashboard-panels">
+  <div class="panel tms-card">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Recent Travel Requests</h2>
+        <p class="panel-subtitle">Your latest business travel submissions</p>
+      </div>
+      <a mat-button routerLink="/travel-requests" class="panel-action-link">View all</a>
+    </div>
+
+    @if (recentRequests().length === 0) {
+      <app-empty-state
+        icon="flight_takeoff"
+        title="No travel requests yet"
+        message="Create a draft travel request to start an approval workflow."
+      >
+        <a mat-flat-button color="primary" routerLink="/travel-requests/new">
+          Create Travel Request
+        </a>
+      </app-empty-state>
+    } @else {
+      <div class="table-scroll">
+        <table mat-table [dataSource]="recentRequests()" class="tms-table">
+          <ng-container matColumnDef="destination">
+            <th mat-header-cell *matHeaderCellDef>Destination</th>
+            <td mat-cell *matCellDef="let req">
+              <a class="row-link" [routerLink]="['/travel-requests', req.id]">
+                {{ req.destination }}
+              </a>
+              <div class="cell-secondary">{{ formatMode(req.travelMode) }} · {{ req.purpose }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dates">
+            <th mat-header-cell *matHeaderCellDef>Dates</th>
+            <td mat-cell *matCellDef="let req">
+              <span class="cell-nowrap tms-tabular">
+                {{ formatDateOnly(req.departureDate) | date: 'mediumDate' }} –
+                {{ formatDateOnly(req.returnDate) | date: 'mediumDate' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="estimatedCost">
+            <th mat-header-cell *matHeaderCellDef class="col-right">Est. Cost</th>
+            <td mat-cell *matCellDef="let req" class="col-right">
+              <span class="cell-nowrap tms-tabular cell-amount">
+                {{ formatInr(req.estimatedCost) }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let req">
+              <app-status-chip [status]="toTravelStatus(req.status)" />
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="requestColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: requestColumns"></tr>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="panel tms-card">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Recent Reimbursements</h2>
+        <p class="panel-subtitle">Payment status for approved expense claims</p>
+      </div>
+      <a mat-button routerLink="/reimbursements" class="panel-action-link">View all</a>
+    </div>
+
+    @if (recentReimbursements().length === 0) {
+      <app-empty-state
+        icon="account_balance_wallet"
+        title="No reimbursements yet"
+        message="Reimbursements appear here once finance approves your expense claims."
+      />
+    } @else {
+      <ul class="reimbursement-list">
+        @for (item of recentReimbursements(); track item.reimbursementId) {
+          <li class="reimbursement-item">
+            <a class="reimbursement-row" routerLink="/reimbursements">
+              <div class="reimbursement-info">
+                <div class="cell-primary">{{ item.destination }}</div>
+                <div class="cell-secondary">{{ item.purpose }}</div>
+              </div>
+              <div class="reimbursement-meta">
+                <span class="cell-nowrap tms-tabular cell-amount">
+                  {{ formatInr(item.amount) }}
+                </span>
+                <app-status-chip [status]="toReimbursementStatus(item.status)" />
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

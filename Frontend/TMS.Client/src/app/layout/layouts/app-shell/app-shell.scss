@@ -3,12 +3,13 @@
   top: -48px;
   left: var(--tms-space-4);
   z-index: 1000;
-  padding: 8px 14px;
+  padding: var(--tms-space-2) var(--tms-space-4);
   border-radius: var(--tms-radius-md);
-  background-color: var(--tms-brand-primary);
-  color: #ffffff;
+  background-color: var(--mat-button-filled-container-color, var(--tms-brand-primary));
+  color: var(--mat-button-filled-label-text-color, var(--tms-bg-surface));
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.4;
   text-decoration: none;
   transition: top 120ms ease;
 
@@ -19,6 +20,7 @@
 
 .app-shell-container {
   height: 100vh;
+  height: 100dvh;
   background-color: var(--tms-bg-canvas);
 }
 
@@ -26,12 +28,18 @@
   width: var(--tms-sidebar-width);
   border-right: 1px solid var(--tms-border-subtle);
   background-color: var(--tms-bg-surface);
+  transition: width 150ms ease;
+
+  &--collapsed {
+    width: 72px;
+  }
 }
 
 .app-sidenav-content {
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  overflow-x: hidden;
   background-color: var(--tms-bg-canvas);
 }
 
@@ -46,6 +54,7 @@
 }
 
 .content-inner {
+  width: 100%;
   max-width: var(--tms-content-max-width);
   margin: 0 auto;
 }

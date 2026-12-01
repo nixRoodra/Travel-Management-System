@@ -1,4 +1,4 @@
-import { ExpenseClaimStatus } from '../../shared/models/tms-enums.model';
+import { ExpenseCategory, ExpenseClaimStatus } from '../../shared/models/tms-enums.model';
 
 export interface ExpenseReceiptDto {
   id: number;
@@ -11,6 +11,8 @@ export interface ExpenseItemDto {
   expenseDate: string; // YYYY-MM-DD (DateOnly)
   description: string;
   amount: number;
+  category?: ExpenseCategory;
+  travelActivityId?: number | null;
   receipts: ExpenseReceiptDto[];
 }
 
@@ -27,4 +29,6 @@ export interface ExpenseItemUpsertPayload {
   expenseDate: string; // YYYY-MM-DD (DateOnly)
   description: string;
   amount: number;
+  category: ExpenseCategory;
+  travelActivityId: number | null;
 }

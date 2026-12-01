@@ -1,0 +1,49 @@
+.itinerary-error {
+  display: block;
+  margin-bottom: var(--tms-space-4);
+}
+
+.selector-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tms-space-3);
+  padding: var(--tms-space-4) var(--tms-space-5);
+  margin-bottom: var(--tms-space-5);
+}
+
+.selector-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tms-space-4);
+}
+
+.trip-select {
+  width: 100%;
+  max-width: 520px;
+}
+
+.selected-trip-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tms-space-3);
+}
+
+.trip-dates {
+  font-size: 0.875rem;
+  color: var(--tms-text-secondary);
+}
+
+.workspace-card {
+  overflow: hidden;
+}
+
+.workspace-body {
+  padding: var(--tms-space-5) var(--tms-space-6);
+
+  @media (max-width: 599.98px) {
+    padding: var(--tms-space-4);
+  }
+}

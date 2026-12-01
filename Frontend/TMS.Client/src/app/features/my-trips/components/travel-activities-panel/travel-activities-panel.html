@@ -1,0 +1,342 @@
+<div class="activities-header">
+  <div>
+    <h3 class="section-title">Itinerary Management</h3>
+    <p class="section-subtitle">
+      @if (canManageActivities()) {
+        Plan chronological trip activities, attach associated expenses, and review your trip timeline.
+      } @else {
+        Itinerary activities can only be modified while the trip is Approved and within its return date.
+      }
+    </p>
+  </div>
+
+  <div class="header-controls">
+    <mat-button-toggle-group
+      [value]="viewMode()"
+      (change)="viewMode.set($event.value)"
+      aria-label="Itinerary view mode"
+      hideSingleSelectionIndicator
+    >
+      <mat-button-toggle value="timeline">
+        <mat-icon aria-hidden="true">timeline</mat-icon>
+        Timeline
+      </mat-button-toggle>
+      <mat-button-toggle value="list">
+        <mat-icon aria-hidden="true">view_list</mat-icon>
+        List
+      </mat-button-toggle>
+    </mat-button-toggle-group>
+
+    @if (canManageActivities()) {
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        [disabled]="isBusy()"
+        (click)="openAddActivity()"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Add Activity
+      </button>
+    }
+  </div>
+</div>
+
+<section class="itinerary-kpi-grid" aria-label="Itinerary &amp; expense summary">
+  <app-kpi-card
+    label="Activities"
+    [value]="activities().length"
+    icon="event_note"
+    subtitle="Planned itinerary items"
+  />
+  <app-kpi-card
+    label="Activity Expenses"
+    [value]="formatInr(linkedSpend())"
+    icon="link"
+    subtitle="Linked to activities"
+  />
+  <app-kpi-card
+    label="Standalone Expenses"
+    [value]="formatInr(standaloneSpend())"
+    icon="receipt_long"
+    subtitle="General trip costs"
+  />
+  <app-kpi-card
+    label="Total Trip Spend"
+    [value]="formatInr(totalSpend())"
+    icon="account_balance_wallet"
+    subtitle="Combined claim total"
+  />
+</section>
+
+@if (isLoading()) {
+  <app-skeleton-loader variant="table" [rows]="3" label="Loading trip itinerary" />
+} @else if (errorMessage()) {
+  <app-error-banner
+    title="Unable to load trip itinerary"
+    [message]="errorMessage()!"
+    (retry)="reload()"
+  />
+} @else if (sortedActivities().length === 0) {
+  <app-empty-state
+    icon="timeline"
+    title="No activities planned yet"
+    [message]="
+      canManageActivities()
+        ? 'Add flights, hotel stays, meetings, or site visits to build your visual trip timeline.'
+        : 'No itinerary activities were recorded for this trip.'
+    "
+  >
+    @if (canManageActivities()) {
+      <button mat-flat-button color="primary" type="button" (click)="openAddActivity()">
+        Add First Activity
+      </button>
+    }
+  </app-empty-state>
+} @else if (viewMode() === 'timeline') {
+  <div class="timeline-container" aria-label="Chronological trip timeline">
+    @for (day of timelineDays(); track day.dateKey) {
+      <section class="timeline-day">
+        <div class="timeline-day-header">
+          <span class="day-badge tms-tabular">Day {{ day.dayNumber }}</span>
+          <span class="day-date tms-tabular">
+            {{ formatDateOnly(day.dateKey) | date: 'fullDate' }}
+          </span>
+        </div>
+
+        <ol class="timeline-rail">
+          @for (activity of day.activities; track activity.id) {
+            <li class="timeline-entry">
+              <span
+                class="timeline-node"
+                [class.timeline-node--with-expense]="activity.expenseItemId !== null"
+                aria-hidden="true"
+              ></span>
+
+              <div class="timeline-card tms-card--subtle">
+                <div class="timeline-card-top">
+                  <div class="timeline-time-wrap">
+                    <span class="timeline-time tms-tabular">
+                      {{ activity.startDateTime | date: 'shortTime' }} –
+                      {{ activity.endDateTime | date: 'shortTime' }}
+                    </span>
+                    <span class="duration-pill tms-tabular">
+                      {{ formatDuration(activity.startDateTime, activity.endDateTime) }}
+                    </span>
+                  </div>
+
+                  <div class="tms-actions-group">
+                    @if (
+                      canManageActivities() && canManageExpense() && activity.expenseItemId === null
+                    ) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        [disabled]="isBusy()"
+                        aria-label="Add associated expense"
+                        matTooltip="Add associated expense"
+                        (click)="openAddExpenseForActivity(activity)"
+                      >
+                        <mat-icon aria-hidden="true">add_card</mat-icon>
+                      </button>
+                    }
+                    <button
+                      mat-icon-button
+                      type="button"
+                      aria-label="View activity details"
+                      matTooltip="View activity details"
+                      (click)="openDetails(activity)"
+                    >
+                      <mat-icon aria-hidden="true">visibility</mat-icon>
+                    </button>
+                    @if (canManageActivities()) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        [disabled]="isBusy()"
+                        aria-label="Edit activity"
+                        matTooltip="Edit activity"
+                        (click)="openEditActivity(activity)"
+                      >
+                        <mat-icon aria-hidden="true">edit</mat-icon>
+                      </button>
+                      <button
+                        mat-icon-button
+                        type="button"
+                        [disabled]="isBusy()"
+                        aria-label="Delete activity"
+                        matTooltip="Delete activity"
+                        (click)="confirmDeleteActivity(activity)"
+                      >
+                        <mat-icon aria-hidden="true">delete_outline</mat-icon>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <h4 class="activity-title">{{ activity.title }}</h4>
+
+                <div class="activity-location">
+                  <mat-icon aria-hidden="true">location_on</mat-icon>
+                  <span>{{ activity.location }}</span>
+                </div>
+
+                @if (activity.description) {
+                  <p class="activity-description">{{ activity.description }}</p>
+                }
+
+                @if (getLinkedExpense(activity); as linked) {
+                  <div class="linked-expense-row">
+                    <span class="linked-expense-badge tms-tabular">
+                      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+                      <span>{{ formatCategory(linked.category) }}</span>
+                      <span>·</span>
+                      <span>{{ linked.description }}</span>
+                      <span>·</span>
+                      <strong>{{ formatInr(linked.amount) }}</strong>
+                    </span>
+                  </div>
+                } @else if (activity.expenseItemId !== null) {
+                  <div class="linked-expense-row">
+                    <span class="linked-expense-badge tms-tabular">
+                      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+                      <span>Linked Expense #{{ activity.expenseItemId }}</span>
+                    </span>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+} @else {
+  <ol class="activity-timeline">
+    @for (activity of sortedActivities(); track activity.id) {
+      <li class="activity-item tms-card--subtle">
+        <div class="activity-main">
+          <div class="activity-time tms-tabular">
+            <mat-icon aria-hidden="true">schedule</mat-icon>
+            <span>
+              {{ activity.startDateTime | date: 'mediumDate' }},
+              {{ activity.startDateTime | date: 'shortTime' }} –
+              {{ activity.endDateTime | date: 'shortTime' }}
+            </span>
+          </div>
+
+          <h4 class="activity-title">{{ activity.title }}</h4>
+
+          <div class="activity-location">
+            <mat-icon aria-hidden="true">location_on</mat-icon>
+            <span>{{ activity.location }}</span>
+          </div>
+
+          @if (activity.description) {
+            <p class="activity-description">{{ activity.description }}</p>
+          }
+
+          @if (getLinkedExpense(activity); as linked) {
+            <div class="linked-expense-badge tms-tabular">
+              <mat-icon aria-hidden="true">receipt_long</mat-icon>
+              <span>{{ formatCategory(linked.category) }} · {{ linked.description }} · {{ formatInr(linked.amount) }}</span>
+            </div>
+          } @else if (activity.expenseItemId !== null) {
+            <div class="linked-expense-badge tms-tabular">
+              <mat-icon aria-hidden="true">receipt_long</mat-icon>
+              <span>Linked Expense #{{ activity.expenseItemId }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="tms-actions-group">
+          @if (canManageActivities() && canManageExpense() && activity.expenseItemId === null) {
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="isBusy()"
+              aria-label="Add associated expense"
+              matTooltip="Add associated expense"
+              (click)="openAddExpenseForActivity(activity)"
+            >
+              <mat-icon aria-hidden="true">add_card</mat-icon>
+            </button>
+          }
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="View activity details"
+            matTooltip="View activity details"
+            (click)="openDetails(activity)"
+          >
+            <mat-icon aria-hidden="true">visibility</mat-icon>
+          </button>
+          @if (canManageActivities()) {
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="isBusy()"
+              aria-label="Edit activity"
+              matTooltip="Edit activity"
+              (click)="openEditActivity(activity)"
+            >
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              [disabled]="isBusy()"
+              aria-label="Delete activity"
+              matTooltip="Delete activity"
+              (click)="confirmDeleteActivity(activity)"
+            >
+              <mat-icon aria-hidden="true">delete_outline</mat-icon>
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+}
+
+<section class="standalone-expenses-section tms-card--subtle" aria-label="Standalone trip expenses">
+  <div class="standalone-header">
+    <div>
+      <h4 class="standalone-title">Standalone Trip Expenses ({{ standaloneExpenses().length }})</h4>
+      <p class="standalone-subtitle">
+        General trip expenses not tied to a specific itinerary activity.
+      </p>
+    </div>
+
+    @if (canManageExpense()) {
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="isBusy()"
+        (click)="openAddStandaloneExpense()"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+        Add Expense
+      </button>
+    }
+  </div>
+
+  @if (standaloneExpenses().length === 0) {
+    <p class="standalone-empty">No standalone expenses recorded for this trip.</p>
+  } @else {
+    <ul class="standalone-list">
+      @for (exp of standaloneExpenses(); track exp.id) {
+        <li class="standalone-item">
+          <div class="standalone-item-meta">
+            <span class="standalone-date tms-tabular">
+              {{ formatDateOnly(exp.expenseDate) | date: 'mediumDate' }}
+            </span>
+            <span class="category-pill">{{ formatCategory(exp.category) }}</span>
+            <span class="standalone-desc">{{ exp.description }}</span>
+          </div>
+          <strong class="standalone-amount tms-tabular">{{ formatInr(exp.amount) }}</strong>
+        </li>
+      }
+    </ul>
+  }
+</section>

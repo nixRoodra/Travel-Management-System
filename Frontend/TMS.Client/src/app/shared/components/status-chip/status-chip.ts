@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { MatIconModule } from '@angular/material/icon';
 import { getStatusDisplayMeta, TmsStatus } from '../../models/status.model';
 
+/**
+ * Semantic workflow status badge pairing a Material icon, readable label,
+ * and WCAG AA Light/Dark `.tms-status-badge--*` modifier class.
+ */
 @Component({
   selector: 'app-status-chip',
   standalone: true,
@@ -19,7 +23,19 @@ import { getStatusDisplayMeta, TmsStatus } from '../../models/status.model';
     </span>
   `,
   styles: `
+    :host {
+      display: inline-flex;
+      max-width: 100%;
+    }
+
+    .tms-status-badge {
+      align-items: center;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
     .status-icon {
+      flex-shrink: 0;
       font-size: 14px;
       width: 14px;
       height: 14px;

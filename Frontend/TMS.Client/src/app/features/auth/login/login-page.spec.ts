@@ -83,7 +83,7 @@ describe('LoginPage', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/my-trips');
   });
 
-  it('displays API error message when login fails', async () => {
+  it('displays API error message inside <app-error-banner> when login fails', async () => {
     const fixture = setup();
     loginSpy.mockReturnValue(
       throwError(
@@ -103,12 +103,16 @@ describe('LoginPage', () => {
     component.onSubmit();
     fixture.detectChanges();
 
-    const alertEl = fixture.nativeElement.querySelector('.error-banner') as HTMLElement;
+    const alertEl = fixture.nativeElement.querySelector(
+      'app-error-banner [role="alert"]',
+    ) as HTMLElement;
     expect(alertEl).not.toBeNull();
+    expect(alertEl.textContent).toContain('Sign-in failed');
     expect(alertEl.textContent).toContain('Invalid email or password.');
+    expect(alertEl.querySelector('.retry-btn')).toBeNull();
   });
 
-  it('fills dummy email and password when clicking role quick-fill buttons', async () => {
+  it('fills seeded credentials when clicking role quick-fill buttons', async () => {
     const fixture = setup();
     await fixture.whenStable();
 
@@ -127,22 +131,82 @@ describe('LoginPage', () => {
 
     buttons[0].click();
     expect(component.loginForm.getRawValue()).toEqual({
-      email: 'employee@company.com',
-      password: 'Password123!',
+      email: 'raj@tms.com',
+      password: 'Password@Emp',
     });
 
     buttons[1].click();
     expect(component.loginForm.getRawValue()).toEqual({
-      email: 'manager@company.com',
-      password: 'Password123!',
+      email: 'RahulShah@gmail.com',
+      password: 'Password@Manager',
     });
 
     buttons[2].click();
     expect(component.loginForm.getRawValue()).toEqual({
-      email: 'finance@company.com',
-      password: 'Password123!',
+      email: 'RAMFIN@GMAIL.COM',
+      password: 'Password@Fin',
     });
 
     expect(loginSpy).not.toHaveBeenCalled();
+  });
+
+  it('toggles password visibility and updates aria-pressed', async () => {
+    const fixture = setup();
+    await fixture.whenStable();
+
+    const passwordInput = fixture.nativeElement.querySelector(
+      'input[formControlName="password"]',
+    ) as HTMLInputElement;
+    const toggleBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Show password"]',
+    ) as HTMLButtonElement;
+
+    expect(passwordInput.type).toBe('password');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(toggleBtn.getAttribute('aria-label')).toBe('Hide password');
+
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('password');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(toggleBtn.getAttribute('aria-label')).toBe('Show password');
+  });
+
+  it('clears visible <app-error-banner> when clicking a quick-fill button', async () => {
+    const fixture = setup();
+    loginSpy.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { detail: 'Invalid email or password.' },
+          }),
+      ),
+    );
+
+    const component = fixture.componentInstance as unknown as {
+      loginForm: { setValue: (v: { email: string; password: string }) => void };
+      onSubmit: () => void;
+    };
+    component.loginForm.setValue({ email: 'alice@company.com', password: 'wrong' });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-error-banner')).not.toBeNull();
+
+    const quickFillBtn = fixture.nativeElement.querySelector(
+      '.demo-login-button',
+    ) as HTMLButtonElement;
+    quickFillBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-error-banner')).toBeNull();
   });
 });

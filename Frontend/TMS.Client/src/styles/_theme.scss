@@ -1,7 +1,7 @@
 @use '@angular/material' as mat;
 
-// Angular Material M3 Corporate Theme
-// Uses restrained corporate blue/slate tones on a neutral light canvas.
+// Angular Material M3 Cobalt-Slate Theme (Light Primary + Full Dark Mode)
+// Unifies Material M3 --mat-sys-* and component --mat-* tokens with --tms-*.
 html {
   color-scheme: light;
 
@@ -11,19 +11,537 @@ html {
       primary: mat.$azure-palette,
       tertiary: mat.$blue-palette,
     ),
-    typography: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    typography: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     density: 0,
   ));
 
-  // Subtle surface and outline refinements for an enterprise data-first aesthetic
   @include mat.theme-overrides((
+    primary: #1d4ed8,
+    on-primary: #ffffff,
+    primary-container: #eff6ff,
+    on-primary-container: #1e3a8a,
     surface: #ffffff,
+    surface-container-lowest: #ffffff,
     surface-container-low: #f8fafc,
     surface-container: #f1f5f9,
     surface-container-high: #e2e8f0,
+    surface-container-highest: #cbd5e1,
+    background: #f8fafc,
+    on-background: #0f172a,
+    on-surface: #0f172a,
+    on-surface-variant: #475569,
     outline: #cbd5e1,
     outline-variant: #e2e8f0,
+    error: #dc2626,
+    on-error: #ffffff,
+    error-container: #fee2e2,
+    on-error-container: #991b1b,
+    corner-small: 6px,
     corner-medium: 8px,
     corner-large: 12px,
+    corner-extra-large: 12px,
+  ));
+
+  @include mat.button-overrides((
+    filled-container-shape: 8px,
+    outlined-container-shape: 8px,
+    text-container-shape: 8px,
+    protected-container-shape: 8px,
+    tonal-container-shape: 8px,
+    filled-container-height: 36px,
+    outlined-container-height: 36px,
+    text-container-height: 36px,
+    protected-container-height: 36px,
+    tonal-container-height: 36px,
+    filled-touch-target-size: 36px,
+    outlined-touch-target-size: 36px,
+    text-touch-target-size: 36px,
+    protected-touch-target-size: 36px,
+    tonal-touch-target-size: 36px,
+    filled-horizontal-padding: 16px,
+    outlined-horizontal-padding: 16px,
+    protected-horizontal-padding: 16px,
+    tonal-horizontal-padding: 16px,
+    text-horizontal-padding: 12px,
+    text-with-icon-horizontal-padding: 16px,
+    filled-label-text-weight: 600,
+    tonal-label-text-weight: 600,
+    outlined-label-text-weight: 500,
+    text-label-text-weight: 500,
+    protected-label-text-weight: 500,
+    filled-label-text-tracking: -0.01em,
+    outlined-label-text-tracking: -0.01em,
+    text-label-text-tracking: -0.01em,
+    protected-label-text-tracking: -0.01em,
+    tonal-label-text-tracking: -0.01em,
+    filled-container-color: #1d4ed8,
+    filled-label-text-color: #ffffff,
+    outlined-label-text-color: #0f172a,
+    outlined-outline-color: #cbd5e1,
+    text-label-text-color: #1d4ed8,
+  ));
+
+  @include mat.icon-button-overrides((
+    icon-size: 20px,
+    container-shape: 8px,
+    state-layer-size: 36px,
+    touch-target-size: 36px,
+    icon-color: #475569,
+  ));
+
+  @include mat.form-field-overrides((
+    outlined-container-shape: 8px,
+    filled-container-shape: 8px,
+    outlined-outline-width: 1px,
+    outlined-focus-outline-width: 2px,
+    outlined-outline-color: #cbd5e1,
+    outlined-hover-outline-color: #94a3b8,
+    outlined-focus-outline-color: #1d4ed8,
+    outlined-label-text-color: #475569,
+    outlined-focus-label-text-color: #1d4ed8,
+    outlined-input-text-color: #0f172a,
+    outlined-input-text-placeholder-color: #64748b,
+    outlined-caret-color: #1d4ed8,
+    container-height: 44px,
+    container-vertical-padding: 10px,
+  ));
+
+  @include mat.table-overrides((
+    background-color: #ffffff,
+    header-headline-color: #475569,
+    header-headline-size: 0.75rem,
+    header-headline-weight: 600,
+    header-headline-tracking: 0.04em,
+    header-headline-line-height: 1.4,
+    header-container-height: 44px,
+    row-item-container-height: 48px,
+    row-item-label-text-color: #0f172a,
+    row-item-label-text-size: 0.875rem,
+    row-item-outline-color: #e2e8f0,
+    row-item-outline-width: 1px,
+  ));
+
+  @include mat.dialog-overrides((
+    container-color: #ffffff,
+    subhead-color: #0f172a,
+    supporting-text-color: #475569,
+    container-shape: 12px,
+    container-elevation-shadow: (0 10px 25px -5px rgb(15 23 42 / 0.12), 0 4px 10px -4px rgb(15 23 42 / 0.06)),
+  ));
+
+  @include mat.menu-overrides((
+    container-color: #ffffff,
+    container-shape: 8px,
+    divider-color: #e2e8f0,
+    divider-top-spacing: 4px,
+    divider-bottom-spacing: 4px,
+    item-label-text-color: #0f172a,
+    item-label-text-size: 0.875rem,
+    item-label-text-weight: 400,
+    item-label-text-line-height: 1.5,
+    item-icon-color: #475569,
+    item-icon-size: 20px,
+    item-with-icon-leading-spacing: 14px,
+    item-with-icon-trailing-spacing: 14px,
+    item-hover-state-layer-color: rgba(15, 23, 42, 0.05),
+    item-focus-state-layer-color: rgba(15, 23, 42, 0.08),
+    container-elevation-shadow: (0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04)),
+  ));
+
+  @include mat.select-overrides((
+    panel-background-color: #ffffff,
+    enabled-trigger-text-color: #0f172a,
+    placeholder-text-color: #64748b,
+    enabled-arrow-color: #475569,
+    focused-arrow-color: #1d4ed8,
+  ));
+
+  @include mat.option-overrides((
+    label-text-color: #0f172a,
+    selected-state-label-text-color: #1d4ed8,
+    selected-state-layer-color: #eff6ff,
+  ));
+
+  @include mat.chips-overrides((
+    container-shape-radius: 8px,
+    container-height: 32px,
+    outline-width: 1px,
+    outline-color: #cbd5e1,
+    flat-selected-outline-width: 1px,
+    label-text-color: #334155,
+    elevated-selected-container-color: #eff6ff,
+    selected-label-text-color: #1d4ed8,
+    with-icon-icon-color: #475569,
+    with-icon-selected-icon-color: #1d4ed8,
+    focus-outline-color: #1d4ed8,
+    hover-state-layer-color: rgba(15, 23, 42, 0.06),
+    focus-state-layer-color: rgba(15, 23, 42, 0.1),
+    selected-hover-state-layer-color: rgba(29, 78, 216, 0.12),
+    selected-focus-state-layer-color: rgba(29, 78, 216, 0.16),
+  ));
+
+  @include mat.sort-overrides((
+    arrow-color: #1d4ed8,
+  ));
+
+  @include mat.paginator-overrides((
+    container-background-color: #ffffff,
+    container-text-color: #475569,
+    enabled-icon-color: #475569,
+    disabled-icon-color: rgba(15, 23, 42, 0.32),
+    container-size: 52px,
+    form-field-container-height: 40px,
+    form-field-container-vertical-padding: 8px,
+  ));
+
+  @include mat.tabs-overrides((
+    active-indicator-color: #1d4ed8,
+    active-focus-indicator-color: #1d4ed8,
+    active-hover-indicator-color: #1e40af,
+    active-indicator-height: 2px,
+    active-label-text-color: #1d4ed8,
+    inactive-label-text-color: #475569,
+    divider-color: #e2e8f0,
+    divider-height: 1px,
+    container-height: 44px,
+  ));
+
+  @include mat.sidenav-overrides((
+    container-background-color: #ffffff,
+    container-text-color: #0f172a,
+    container-divider-color: #e2e8f0,
+    container-shape: 0,
+    container-width: 256px,
+    content-background-color: #f8fafc,
+    content-text-color: #0f172a,
+    scrim-color: rgba(15, 23, 42, 0.35),
+  ));
+
+  @include mat.list-overrides((
+    active-indicator-shape: 8px,
+    active-indicator-color: #eff6ff,
+    list-item-container-shape: 8px,
+    list-item-one-line-container-height: 40px,
+    list-item-leading-icon-size: 20px,
+    list-item-leading-icon-start-space: 12px,
+    list-item-leading-icon-end-space: 12px,
+    list-item-label-text-size: 0.875rem,
+    list-item-label-text-line-height: 1.5,
+    list-item-label-text-weight: 400,
+    list-item-label-text-tracking: 0,
+    list-item-label-text-color: #475569,
+    list-item-hover-label-text-color: #0f172a,
+    list-item-focus-label-text-color: #0f172a,
+    list-item-leading-icon-color: #64748b,
+    list-item-hover-leading-icon-color: #0f172a,
+    list-item-hover-state-layer-color: #0f172a,
+    list-item-hover-state-layer-opacity: 0.04,
+    list-item-focus-state-layer-color: #1d4ed8,
+  ));
+
+  @include mat.toolbar-overrides((
+    container-background-color: #ffffff,
+    container-text-color: #0f172a,
+    standard-height: 64px,
+    mobile-height: 64px,
+    title-text-size: 0.875rem,
+    title-text-weight: 600,
+    title-text-line-height: 1.4,
+  ));
+
+  @include mat.tooltip-overrides((
+    container-shape: 6px,
+    container-color: #0f172a,
+    supporting-text-color: #f8fafc,
+    supporting-text-size: 0.75rem,
+    supporting-text-line-height: 1.4,
+    supporting-text-weight: 600,
+  ));
+
+  @include mat.card-overrides((
+    outlined-container-color: #ffffff,
+    outlined-outline-color: #e2e8f0,
+    outlined-container-shape: 12px,
+    elevated-container-color: #ffffff,
+    elevated-container-shape: 12px,
+  ));
+
+  @include mat.snack-bar-overrides((
+    container-color: #0f172a,
+    supporting-text-color: #f8fafc,
+    button-color: #60a5fa,
+    container-shape: 8px,
+    supporting-text-size: 0.875rem,
+    supporting-text-weight: 400,
+    supporting-text-line-height: 1.5,
+  ));
+
+  @include mat.datepicker-overrides((
+    calendar-container-background-color: #ffffff,
+    calendar-container-text-color: #0f172a,
+    calendar-date-selected-state-background-color: #1d4ed8,
+    calendar-date-selected-state-text-color: #ffffff,
+    calendar-date-today-outline-color: #1d4ed8,
+    calendar-date-in-range-state-background-color: #eff6ff,
+  ));
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  @include mat.theme((
+    color: (
+      theme-type: dark,
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+  ));
+
+  @include mat.theme-overrides((
+    primary: #3b82f6,
+    on-primary: #ffffff,
+    primary-container: rgba(59, 130, 246, 0.2),
+    on-primary-container: #93c5fd,
+    surface: #111827,
+    surface-container-lowest: #0b1120,
+    surface-container-low: #111827,
+    surface-container: #1e293b,
+    surface-container-high: #263348,
+    surface-container-highest: #334155,
+    background: #0b1120,
+    on-background: #f8fafc,
+    on-surface: #f8fafc,
+    on-surface-variant: #cbd5e1,
+    outline: #334155,
+    outline-variant: #1e293b,
+    error: #f87171,
+    on-error: #450a0a,
+    error-container: rgba(127, 29, 29, 0.35),
+    on-error-container: #fca5a5,
+  ));
+
+  // #2563eb with #ffffff ink ensures >= 4.5:1 WCAG AA contrast in Dark Mode
+  @include mat.button-overrides((
+    filled-container-color: #2563eb,
+    filled-label-text-color: #ffffff,
+    filled-state-layer-color: #ffffff,
+    filled-ripple-color: rgba(255, 255, 255, 0.16),
+    outlined-label-text-color: #f8fafc,
+    outlined-outline-color: #334155,
+    outlined-state-layer-color: #93c5fd,
+    text-label-text-color: #60a5fa,
+    text-state-layer-color: #60a5fa,
+    tonal-container-color: rgba(59, 130, 246, 0.16),
+    tonal-label-text-color: #93c5fd,
+  ));
+
+  @include mat.icon-button-overrides((
+    icon-color: #cbd5e1,
+    disabled-icon-color: rgba(248, 250, 252, 0.38),
+    state-layer-color: #cbd5e1,
+  ));
+
+  @include mat.form-field-overrides((
+    outlined-outline-color: #334155,
+    outlined-hover-outline-color: #475569,
+    outlined-focus-outline-color: #3b82f6,
+    outlined-label-text-color: #94a3b8,
+    outlined-hover-label-text-color: #cbd5e1,
+    outlined-focus-label-text-color: #60a5fa,
+    outlined-input-text-color: #f8fafc,
+    outlined-input-text-placeholder-color: #94a3b8,
+    outlined-caret-color: #3b82f6,
+    outlined-disabled-input-text-color: rgba(248, 250, 252, 0.38),
+    outlined-disabled-label-text-color: rgba(248, 250, 252, 0.38),
+    outlined-disabled-outline-color: rgba(148, 163, 184, 0.2),
+    leading-icon-color: #94a3b8,
+    trailing-icon-color: #94a3b8,
+    enabled-select-arrow-color: #94a3b8,
+    focus-select-arrow-color: #60a5fa,
+    select-option-text-color: #f8fafc,
+    select-disabled-option-text-color: rgba(248, 250, 252, 0.38),
+  ));
+
+  @include mat.select-overrides((
+    panel-background-color: #111827,
+    enabled-trigger-text-color: #f8fafc,
+    placeholder-text-color: #94a3b8,
+    enabled-arrow-color: #94a3b8,
+    focused-arrow-color: #60a5fa,
+    container-elevation-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.55),
+  ));
+
+  @include mat.option-overrides((
+    label-text-color: #f8fafc,
+    selected-state-label-text-color: #93c5fd,
+    selected-state-layer-color: rgba(59, 130, 246, 0.2),
+    hover-state-layer-color: rgba(148, 163, 184, 0.12),
+    focus-state-layer-color: rgba(148, 163, 184, 0.16),
+  ));
+
+  @include mat.table-overrides((
+    background-color: #111827,
+    header-headline-color: #94a3b8,
+    row-item-label-text-color: #f8fafc,
+    row-item-outline-color: #1e293b,
+  ));
+
+  @include mat.dialog-overrides((
+    container-color: #111827,
+    subhead-color: #f8fafc,
+    supporting-text-color: #cbd5e1,
+    container-elevation-shadow: 0 16px 36px -6px rgb(0 0 0 / 0.65),
+  ));
+
+  @include mat.menu-overrides((
+    container-color: #111827,
+    divider-color: #1e293b,
+    item-label-text-color: #f8fafc,
+    item-icon-color: #94a3b8,
+    item-hover-state-layer-color: rgba(148, 163, 184, 0.12),
+    item-focus-state-layer-color: rgba(148, 163, 184, 0.16),
+    container-elevation-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.55),
+  ));
+
+  @include mat.chips-overrides((
+    outline-color: #334155,
+    flat-selected-outline-width: 1px,
+    label-text-color: #cbd5e1,
+    elevated-selected-container-color: rgba(59, 130, 246, 0.22),
+    selected-label-text-color: #93c5fd,
+    with-icon-icon-color: #94a3b8,
+    with-icon-selected-icon-color: #93c5fd,
+    focus-outline-color: #3b82f6,
+    hover-state-layer-color: rgba(148, 163, 184, 0.12),
+    focus-state-layer-color: rgba(148, 163, 184, 0.16),
+    selected-hover-state-layer-color: rgba(59, 130, 246, 0.28),
+    selected-focus-state-layer-color: rgba(59, 130, 246, 0.32),
+  ));
+
+  @include mat.sort-overrides((
+    arrow-color: #60a5fa,
+  ));
+
+  @include mat.paginator-overrides((
+    container-background-color: #111827,
+    container-text-color: #cbd5e1,
+    enabled-icon-color: #cbd5e1,
+    disabled-icon-color: rgba(248, 250, 252, 0.32),
+  ));
+
+  @include mat.tabs-overrides((
+    active-indicator-color: #3b82f6,
+    active-focus-indicator-color: #3b82f6,
+    active-hover-indicator-color: #60a5fa,
+    active-label-text-color: #60a5fa,
+    active-focus-label-text-color: #60a5fa,
+    active-hover-label-text-color: #93c5fd,
+    inactive-label-text-color: #94a3b8,
+    inactive-hover-label-text-color: #cbd5e1,
+    divider-color: #1e293b,
+  ));
+
+  @include mat.sidenav-overrides((
+    container-background-color: #111827,
+    container-text-color: #f8fafc,
+    container-divider-color: #1e293b,
+    content-background-color: #0b1120,
+    content-text-color: #f8fafc,
+    scrim-color: rgba(2, 6, 23, 0.65),
+  ));
+
+  @include mat.list-overrides((
+    active-indicator-color: rgba(59, 130, 246, 0.16),
+    list-item-label-text-color: #cbd5e1,
+    list-item-hover-label-text-color: #f8fafc,
+    list-item-focus-label-text-color: #f8fafc,
+    list-item-leading-icon-color: #94a3b8,
+    list-item-hover-leading-icon-color: #f8fafc,
+    list-item-hover-state-layer-color: #f8fafc,
+    list-item-hover-state-layer-opacity: 0.06,
+    list-item-focus-state-layer-color: #3b82f6,
+  ));
+
+  @include mat.toolbar-overrides((
+    container-background-color: #111827,
+    container-text-color: #f8fafc,
+  ));
+
+  @include mat.tooltip-overrides((
+    container-color: #1e293b,
+    supporting-text-color: #f8fafc,
+  ));
+
+  @include mat.datepicker-overrides((
+    calendar-container-background-color: #111827,
+    calendar-container-text-color: #f8fafc,
+    calendar-date-text-color: #f8fafc,
+    calendar-header-text-color: #94a3b8,
+    calendar-body-label-text-color: #cbd5e1,
+    calendar-navigation-button-icon-color: #cbd5e1,
+    calendar-period-button-icon-color: #cbd5e1,
+    calendar-period-button-text-color: #cbd5e1,
+    calendar-date-selected-state-background-color: #2563eb,
+    calendar-date-selected-state-text-color: #ffffff,
+    calendar-date-today-outline-color: #3b82f6,
+    calendar-date-in-range-state-background-color: rgba(59, 130, 246, 0.2),
+  ));
+
+  @include mat.card-overrides((
+    outlined-container-color: #111827,
+    outlined-outline-color: #1e293b,
+    elevated-container-color: #111827,
+  ));
+
+  @include mat.snack-bar-overrides((
+    container-color: #1e293b,
+    supporting-text-color: #f8fafc,
+    button-color: #60a5fa,
+  ));
+}
+
+// Compact 32px table / inline action buttons
+.tms-btn-compact {
+  @include mat.button-overrides((
+    filled-container-height: 32px,
+    outlined-container-height: 32px,
+    text-container-height: 32px,
+    protected-container-height: 32px,
+    tonal-container-height: 32px,
+    filled-touch-target-size: 32px,
+    outlined-touch-target-size: 32px,
+    text-touch-target-size: 32px,
+    protected-touch-target-size: 32px,
+    tonal-touch-target-size: 32px,
+    filled-horizontal-padding: 12px,
+    outlined-horizontal-padding: 12px,
+  ));
+}
+
+// Large 40px primary CTA buttons (e.g., auth portal CTA)
+.tms-btn-lg {
+  @include mat.button-overrides((
+    filled-container-height: 40px,
+    outlined-container-height: 40px,
+    text-container-height: 40px,
+    protected-container-height: 40px,
+    tonal-container-height: 40px,
+    filled-touch-target-size: 40px,
+    outlined-touch-target-size: 40px,
+    text-touch-target-size: 40px,
+    protected-touch-target-size: 40px,
+    tonal-touch-target-size: 40px,
+  ));
+}
+
+// Compact 40px filter / toolbar outlined inputs & selects
+.tms-field-compact {
+  @include mat.form-field-overrides((
+    container-height: 40px,
+    container-vertical-padding: 8px,
+  ));
+
+  @include mat.select-overrides((
+    arrow-transform: none,
   ));
 }

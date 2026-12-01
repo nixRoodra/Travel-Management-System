@@ -6,6 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--tms-space-4);
   padding: 0 var(--tms-space-4);
   position: sticky;
   top: 0;
@@ -16,42 +17,78 @@
   display: flex;
   align-items: center;
   gap: var(--tms-space-2);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
-.mobile-brand {
-  font-size: 1rem;
-  font-weight: 700;
+.menu-toggle-btn,
+.theme-toggle-btn {
+  flex-shrink: 0;
+
+  @media (max-width: 767.98px) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.route-orientation {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--tms-space-2);
+}
+
+.orientation-section {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tms-text-muted);
+  white-space: nowrap;
+}
+
+.orientation-sep {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  color: var(--tms-text-muted);
+  flex-shrink: 0;
+}
+
+.orientation-view {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--tms-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  .orientation-section,
+  .orientation-sep {
+    display: none;
+  }
 }
 
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: var(--tms-space-3);
-}
-
-.role-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--tms-radius-pill);
-  background-color: var(--tms-bg-subtle);
-  border: 1px solid var(--tms-border-subtle);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--tms-text-secondary);
+  gap: var(--tms-space-2);
+  flex-shrink: 0;
 }
 
 .profile-trigger {
   height: 40px;
   padding: 0 var(--tms-space-2);
   border-radius: var(--tms-radius-md);
+}
 
-  .mdc-button__label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tms-space-2);
-  }
+.profile-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tms-space-2);
 }
 
 .avatar {
@@ -60,50 +97,94 @@
   justify-content: center;
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border-radius: var(--tms-radius-pill);
   background-color: var(--tms-brand-primary-soft);
-  color: var(--tms-brand-primary);
+  color: var(--tms-nav-active-fg, var(--tms-brand-primary));
   border: 1px solid var(--tms-brand-primary-border);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1;
 }
 
-.user-name {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--tms-text-primary);
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
 
   @media (max-width: 599.98px) {
     display: none;
   }
 }
 
+.user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tms-text-primary);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-role-subtitle {
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--tms-text-muted);
+}
+
 .chevron {
-  font-size: 18px;
-  width: 18px;
-  height: 18px;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
   color: var(--tms-text-muted);
 }
 
 .menu-user-summary {
+  min-width: 224px;
   padding: var(--tms-space-3) var(--tms-space-4);
-  min-width: 200px;
 }
 
 .menu-user-name {
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--tms-text-primary);
 }
 
 .menu-user-email {
   font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--tms-text-secondary);
-  margin-top: 2px;
+  margin-top: var(--tms-space-1);
+  overflow-wrap: anywhere;
 }
 
-.menu-user-role {
+.menu-user-role-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--tms-space-2);
+  padding: var(--tms-space-1) var(--tms-space-2);
+  border-radius: var(--tms-radius-pill);
+  background-color: var(--tms-bg-subtle);
+  border: 1px solid var(--tms-border-subtle);
   font-size: 0.75rem;
-  color: var(--tms-text-muted);
-  margin-top: 4px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tms-text-secondary);
+}
+
+.signout-item {
+  &:hover,
+  &:focus-visible {
+    color: var(--tms-danger-fg);
+
+    mat-icon {
+      color: var(--tms-danger-fg);
+    }
+  }
 }

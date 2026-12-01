@@ -1,27 +1,41 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
+  DestroyRef,
+  WritableSignal,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  combineLatest,
+  finalize,
+  forkJoin,
+  map,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
 import { ApprovalDecisionDialog } from '../../shared/components/approval-decision-dialog/approval-decision-dialog';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
+import { ErrorBanner } from '../../shared/components/error-banner/error-banner';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { ReceiptViewerDialog } from '../../shared/components/receipt-viewer-dialog/receipt-viewer-dialog';
+import { SkeletonLoader } from '../../shared/components/skeleton-loader/skeleton-loader';
 import { StatusChip } from '../../shared/components/status-chip/status-chip';
 import {
   ExpenseClaimStatus,
@@ -29,8 +43,10 @@ import {
   mapExpenseReviewDecision,
 } from '../../shared/models/tms-enums.model';
 import { formatInr } from '../../shared/utilities/currency.util';
+import { parseDateOnly } from '../../shared/utilities/date.util';
 import { triggerBlobDownload } from '../../shared/utilities/file-download.util';
 import { extractApiErrorMessage } from '../../shared/utilities/http-error.util';
+import { FinanceHistoryService } from '../finance-reimbursements/finance-history.service';
 import {
   ExpenseClaimReviewHistoryDto,
   FinanceExpenseClaimDetailDto,
@@ -44,15 +60,16 @@ import { FinanceExpenseReviewsService } from './finance-expense-reviews.service'
   standalone: true,
   imports: [
     RouterLink,
-    CurrencyPipe,
     DatePipe,
     MatButtonModule,
     MatDividerModule,
     MatIconModule,
-    MatProgressBarModule,
+    MatProgressSpinnerModule,
     MatTableModule,
     MatTooltipModule,
     PageHeader,
+    SkeletonLoader,
+    ErrorBanner,
     StatusChip,
     EmptyState,
   ],
@@ -60,11 +77,14 @@ import { FinanceExpenseReviewsService } from './finance-expense-reviews.service'
   templateUrl: './finance-expense-review-detail-page.html',
   styleUrl: './finance-expense-review-detail-page.scss',
 })
-export class FinanceExpenseReviewDetailPage implements OnInit {
+export class FinanceExpenseReviewDetailPage {
   private readonly reviewsService = inject(FinanceExpenseReviewsService);
+  private readonly historyService = inject(FinanceHistoryService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reloadTrigger$ = new Subject<void>();
 
   readonly id = input.required<string>();
 
@@ -73,9 +93,12 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly claim = signal<FinanceExpenseClaimDetailDto | null>(null);
   protected readonly reviewHistory = signal<ExpenseClaimReviewHistoryDto[]>([]);
+  protected readonly viewingReceiptIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly downloadingReceiptIds = signal<ReadonlySet<number>>(new Set());
 
   protected readonly toClaimStatus = mapExpenseClaimStatus;
   protected readonly toReviewDecisionStatus = mapExpenseReviewDecision;
+  protected readonly formatAmount = formatInr;
 
   protected readonly canReview = computed(
     () => this.claim()?.status === ExpenseClaimStatus.Submitted,
@@ -83,36 +106,61 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
 
   protected readonly itemColumns = ['expenseDate', 'description', 'amount', 'receipts'];
 
-  ngOnInit(): void {
-    this.loadClaimData();
+  constructor() {
+    combineLatest([toObservable(this.id), this.reloadTrigger$.pipe(startWith(undefined))])
+      .pipe(
+        map(([rawId]) => Number(rawId)),
+        switchMap((claimId) => {
+          this.errorMessage.set(null);
+          if (!Number.isInteger(claimId) || claimId <= 0) {
+            this.claim.set(null);
+            this.reviewHistory.set([]);
+            this.isLoading.set(false);
+            this.errorMessage.set('Invalid expense claim ID.');
+            return EMPTY;
+          }
+
+          this.isLoading.set(true);
+          return forkJoin({
+            claim: this.reviewsService.getClaimDetail(claimId),
+            history: this.reviewsService.getReviewHistory(claimId),
+          }).pipe(
+            catchError((error: unknown) => {
+              this.claim.set(null);
+              this.errorMessage.set(
+                extractApiErrorMessage(error, 'Unable to load expense claim details.'),
+              );
+              return EMPTY;
+            }),
+            finalize(() => this.isLoading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ claim, history }) => {
+        this.claim.set(claim);
+        this.reviewHistory.set(history);
+      });
   }
 
   protected loadClaimData(): void {
-    const claimId = Number(this.id());
-    if (!Number.isInteger(claimId) || claimId <= 0) {
-      this.errorMessage.set('Invalid expense claim ID.');
-      return;
-    }
+    this.reloadTrigger$.next();
+  }
 
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
+  protected reloadDetail(): void {
+    this.reloadTrigger$.next();
+  }
 
-    forkJoin({
-      claim: this.reviewsService.getClaimDetail(claimId),
-      history: this.reviewsService.getReviewHistory(claimId),
-    })
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: ({ claim, history }) => {
-          this.claim.set(claim);
-          this.reviewHistory.set(history);
-        },
-        error: (error: unknown) => {
-          this.errorMessage.set(
-            extractApiErrorMessage(error, 'Unable to load expense claim details.'),
-          );
-        },
-      });
+  protected formatDateOnly(value: string): Date | string {
+    return parseDateOnly(value) ?? value;
+  }
+
+  protected isViewingReceipt(receiptId: number): boolean {
+    return this.viewingReceiptIds().has(receiptId);
+  }
+
+  protected isDownloadingReceipt(receiptId: number): boolean {
+    return this.downloadingReceiptIds().has(receiptId);
   }
 
   protected openApproveDialog(): void {
@@ -131,10 +179,13 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((comments) => {
-      if (comments === null || comments === undefined) return;
-      this.executeDecision('approve', comments);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((comments) => {
+        if (comments === null || comments === undefined) return;
+        this.executeDecision('approve', comments);
+      });
   }
 
   protected openResubmissionDialog(): void {
@@ -154,10 +205,13 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((comments) => {
-      if (!comments) return;
-      this.executeDecision('resubmission', comments);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((comments) => {
+        if (!comments) return;
+        this.executeDecision('resubmission', comments);
+      });
   }
 
   protected openRejectDialog(): void {
@@ -177,58 +231,95 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
       },
     });
 
-    dialogRef.afterClosed().subscribe((comments) => {
-      if (!comments) return;
-      this.executeDecision('reject', comments);
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((comments) => {
+        if (!comments) return;
+        this.executeDecision('reject', comments);
+      });
   }
 
   protected viewReceipt(item: FinanceExpenseItemDto, receipt: FinanceExpenseReceiptDto): void {
     const claimId = this.claim()?.expenseClaimId;
-    if (!claimId) return;
+    if (!claimId || this.isViewingReceipt(receipt.receiptId)) return;
 
-    this.reviewsService.downloadReceipt(claimId, item.expenseItemId, receipt.receiptId).subscribe({
-      next: (response) => {
-        if (!response.body) {
-          this.notifications.error('Receipt file was empty.');
-          return;
-        }
-        this.dialog.open(ReceiptViewerDialog, {
-          width: '90vw',
-          maxWidth: '850px',
-          data: {
-            fileName: receipt.fileName,
-            blob: response.body,
-          },
-        });
-      },
-      error: (error: unknown) => {
-        this.notifications.error(
-          extractApiErrorMessage(error, 'Failed to load receipt for viewing.'),
-        );
-      },
-    });
+    this.setReceiptLoading(this.viewingReceiptIds, receipt.receiptId, true);
+
+    this.reviewsService
+      .downloadReceipt(claimId, item.expenseItemId, receipt.receiptId)
+      .pipe(
+        finalize(() => this.setReceiptLoading(this.viewingReceiptIds, receipt.receiptId, false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (response) => {
+          if (!response.body) {
+            this.notifications.error('Receipt file was empty.');
+            return;
+          }
+          this.dialog.open(ReceiptViewerDialog, {
+            width: '90vw',
+            maxWidth: '850px',
+            data: {
+              fileName: receipt.fileName,
+              blob: response.body,
+            },
+          });
+        },
+        error: (error: unknown) => {
+          this.notifications.error(
+            extractApiErrorMessage(error, 'Failed to load receipt for viewing.'),
+          );
+        },
+      });
   }
 
   protected downloadReceipt(item: FinanceExpenseItemDto, receipt: FinanceExpenseReceiptDto): void {
     const claimId = this.claim()?.expenseClaimId;
-    if (!claimId) return;
+    if (!claimId || this.isDownloadingReceipt(receipt.receiptId)) return;
 
-    this.reviewsService.downloadReceipt(claimId, item.expenseItemId, receipt.receiptId).subscribe({
-      next: (response) => {
-        if (!response.body) {
-          this.notifications.error('Receipt file was empty.');
-          return;
-        }
-        triggerBlobDownload(
-          response.body,
-          receipt.fileName,
-          response.headers.get('content-disposition'),
-        );
-      },
-      error: (error: unknown) => {
-        this.notifications.error(extractApiErrorMessage(error, 'Failed to download receipt.'));
-      },
+    this.setReceiptLoading(this.downloadingReceiptIds, receipt.receiptId, true);
+
+    this.reviewsService
+      .downloadReceipt(claimId, item.expenseItemId, receipt.receiptId)
+      .pipe(
+        finalize(() =>
+          this.setReceiptLoading(this.downloadingReceiptIds, receipt.receiptId, false),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (response) => {
+          if (!response.body) {
+            this.notifications.error('Receipt file was empty.');
+            return;
+          }
+          triggerBlobDownload(
+            response.body,
+            receipt.fileName,
+            response.headers.get('content-disposition'),
+          );
+        },
+        error: (error: unknown) => {
+          this.notifications.error(extractApiErrorMessage(error, 'Failed to download receipt.'));
+        },
+      });
+  }
+
+  private setReceiptLoading(
+    target: WritableSignal<ReadonlySet<number>>,
+    receiptId: number,
+    active: boolean,
+  ): void {
+    target.update((current) => {
+      const next = new Set(current);
+      if (active) {
+        next.add(receiptId);
+      } else {
+        next.delete(receiptId);
+      }
+      return next;
     });
   }
 
@@ -248,22 +339,34 @@ export class FinanceExpenseReviewDetailPage implements OnInit {
           ? this.reviewsService.reject(claimId, comments)
           : this.reviewsService.requestResubmission(claimId, comments);
 
-    request$.pipe(finalize(() => this.isSubmittingDecision.set(false))).subscribe({
-      next: () => {
-        const message =
-          action === 'approve'
-            ? 'Expense claim approved and reimbursement queued.'
-            : action === 'reject'
-              ? 'Expense claim rejected.'
-              : 'Resubmission requested from employee.';
-        this.notifications.success(message);
-        void this.router.navigateByUrl('/finance/expense-reviews');
-      },
-      error: (error: unknown) => {
-        this.notifications.error(
-          extractApiErrorMessage(error, 'Failed to record review decision.'),
-        );
-      },
-    });
+    request$
+      .pipe(
+        finalize(() => this.isSubmittingDecision.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (updatedClaim) => {
+          if (action === 'approve' || action === 'reject') {
+            this.historyService.recordClaimDecision(
+              updatedClaim,
+              action === 'approve' ? 'Approved' : 'Rejected',
+              comments,
+            );
+          }
+          const message =
+            action === 'approve'
+              ? 'Expense claim approved and reimbursement queued.'
+              : action === 'reject'
+                ? 'Expense claim rejected.'
+                : 'Resubmission requested from employee.';
+          this.notifications.success(message);
+          void this.router.navigateByUrl('/finance/expense-reviews');
+        },
+        error: (error: unknown) => {
+          this.notifications.error(
+            extractApiErrorMessage(error, 'Failed to record review decision.'),
+          );
+        },
+      });
   }
 }

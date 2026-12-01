@@ -1,0 +1,111 @@
+<section class="manager-team-section" aria-labelledby="manager-team-heading">
+  <div class="section-header">
+    <h2 id="manager-team-heading" class="section-heading">Team Approvals Overview</h2>
+    <p class="section-subtitle">Live team travel requests awaiting manager review</p>
+  </div>
+
+  <section class="kpi-grid kpi-grid--3col" aria-label="Team approval summary">
+    <app-kpi-card
+      label="Pending Team Requests"
+      [value]="pendingCount()"
+      subtitle="Awaiting manager decision"
+      [delta]="pendingCount() > 0 ? 'Action needed' : 'All clear'"
+      [deltaTone]="pendingCount() > 0 ? 'warning' : 'positive'"
+      icon="pending_actions"
+      routerLink="/manager/approvals"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Pending Team Budget"
+      [value]="formatInr(pendingBudgetSum())"
+      subtitle="Estimated cost of pending trips"
+      icon="payments"
+      routerLink="/manager/approvals"
+      [compact]="isCompact()"
+    />
+    <app-kpi-card
+      label="Completed Team Reviews"
+      [value]="completedReviewCount()"
+      subtitle="Approved or rejected decisions"
+      icon="fact_check"
+      routerLink="/manager/approvals"
+      [compact]="isCompact()"
+    />
+  </section>
+
+  <section class="panel tms-card" aria-labelledby="pending-team-approvals-title">
+    <div class="panel-header">
+      <div>
+        <h2 id="pending-team-approvals-title" class="panel-title">Pending Team Approvals</h2>
+        <p class="panel-subtitle">Requests waiting for your approval decision</p>
+      </div>
+      <a mat-button routerLink="/manager/approvals" class="panel-action-link">Review Queue</a>
+    </div>
+
+    @if (previewPendingApprovals().length === 0) {
+      <app-empty-state
+        icon="task_alt"
+        title="All team requests reviewed"
+        message="There are no pending team travel approvals requiring your action right now."
+      >
+        <a mat-stroked-button routerLink="/manager/approvals">View Approval History</a>
+      </app-empty-state>
+    } @else {
+      <div class="table-scroll">
+        <table mat-table [dataSource]="previewPendingApprovals()" class="tms-table">
+          <ng-container matColumnDef="employee">
+            <th mat-header-cell *matHeaderCellDef>Employee</th>
+            <td mat-cell *matCellDef="let item">
+              <a class="row-link" routerLink="/manager/approvals">{{ item.employeeName }}</a>
+              <div class="cell-secondary tms-tabular">{{ item.employeeCode }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="destination">
+            <th mat-header-cell *matHeaderCellDef>Destination</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="cell-primary">{{ item.travelRequest.destination }}</div>
+              <div class="cell-secondary">{{ item.travelRequest.purpose }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dates">
+            <th mat-header-cell *matHeaderCellDef>Dates</th>
+            <td mat-cell *matCellDef="let item">
+              <span class="cell-nowrap tms-tabular">
+                {{ formatDateOnly(item.travelRequest.departureDate) | date: 'mediumDate' }} –
+                {{ formatDateOnly(item.travelRequest.returnDate) | date: 'mediumDate' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="estimatedCost">
+            <th mat-header-cell *matHeaderCellDef class="col-right">Est. Cost</th>
+            <td mat-cell *matCellDef="let item" class="col-right">
+              <span class="cell-nowrap tms-tabular cell-amount">
+                {{ formatInr(item.travelRequest.estimatedCost) }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let item">
+              <app-status-chip status="PendingManagerApproval" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef class="col-right">Action</th>
+            <td mat-cell *matCellDef="let item" class="col-right">
+              <a mat-button routerLink="/manager/approvals" class="row-action-link">Review</a>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="approvalColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: approvalColumns"></tr>
+        </table>
+      </div>
+    }
+  </section>
+</section>

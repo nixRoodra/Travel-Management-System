@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { BreadcrumbItem } from '../../models/navigation.model';
 
+/**
+ * Page framing header with optional breadcrumb trail, 24px display title,
+ * optional subtitle, and non-wrapping desktop contextual actions slot.
+ */
 @Component({
   selector: 'app-page-header',
   standalone: true,
@@ -34,13 +38,15 @@ import { BreadcrumbItem } from '../../models/navigation.model';
             <p class="page-subtitle">{{ subtitle() }}</p>
           }
         </div>
-        <div class="header-actions">
-          <ng-content />
-        </div>
+        <div class="header-actions"><ng-content /></div>
       </div>
     </header>
   `,
   styles: `
+    :host {
+      display: block;
+    }
+
     .page-header {
       margin-bottom: var(--tms-space-6);
     }
@@ -49,32 +55,42 @@ import { BreadcrumbItem } from '../../models/navigation.model';
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: var(--tms-space-1);
       margin-bottom: var(--tms-space-2);
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.4;
       color: var(--tms-text-muted);
     }
 
     .breadcrumb-link {
       color: var(--tms-text-secondary);
       text-decoration: none;
-      font-weight: 500;
+      font-weight: 600;
+      border-radius: var(--tms-radius-sm);
 
       &:hover {
         color: var(--tms-brand-primary);
         text-decoration: underline;
       }
+
+      &:focus-visible {
+        outline: 2px solid var(--tms-brand-primary);
+        outline-offset: 2px;
+      }
     }
 
     .breadcrumb-current {
       color: var(--tms-text-primary);
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .breadcrumb-separator {
+      flex-shrink: 0;
       font-size: 16px;
       width: 16px;
       height: 16px;
+      line-height: 16px;
       color: var(--tms-text-muted);
     }
 
@@ -83,29 +99,55 @@ import { BreadcrumbItem } from '../../models/navigation.model';
       align-items: flex-start;
       justify-content: space-between;
       gap: var(--tms-space-4);
-      flex-wrap: wrap;
+    }
+
+    .title-group {
+      min-width: 0;
+      flex: 1 1 auto;
     }
 
     .page-title {
       margin: 0;
       font-size: 1.5rem;
       font-weight: 600;
-      line-height: 1.3;
-      letter-spacing: -0.015em;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
       color: var(--tms-text-primary);
+      overflow-wrap: anywhere;
     }
 
     .page-subtitle {
-      margin: 4px 0 0;
+      margin: var(--tms-space-1) 0 0;
       font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.5;
       color: var(--tms-text-secondary);
+      overflow-wrap: anywhere;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: var(--tms-space-2);
-      flex-wrap: wrap;
+      flex-shrink: 0;
+      white-space: nowrap;
+
+      &:empty {
+        display: none;
+        margin: 0;
+      }
+    }
+
+    @media (max-width: 767.98px) {
+      .header-row {
+        flex-wrap: wrap;
+      }
+
+      .header-actions {
+        flex-wrap: wrap;
+        white-space: normal;
+        width: 100%;
+      }
     }
   `,
 })

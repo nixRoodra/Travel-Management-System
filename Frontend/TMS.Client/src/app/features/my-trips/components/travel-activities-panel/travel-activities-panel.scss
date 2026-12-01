@@ -1,0 +1,210 @@
+.activities-header,
+.header-controls,
+.timeline-day-header,
+.timeline-card-top,
+.timeline-time-wrap,
+.standalone-header,
+.standalone-item,
+.standalone-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tms-space-2);
+}
+
+.activities-header,
+.timeline-card-top,
+.standalone-header,
+.standalone-item {
+  justify-content: space-between;
+}
+
+.activities-header {
+  align-items: flex-start;
+  margin-bottom: var(--tms-space-4);
+}
+
+.section-title,
+.standalone-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--tms-text-primary);
+}
+
+.section-subtitle {
+  margin: var(--tms-space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--tms-text-secondary);
+}
+
+.itinerary-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--tms-space-3);
+  margin-bottom: var(--tms-space-5);
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.timeline-container,
+.activity-timeline,
+.standalone-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tms-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-container {
+  gap: var(--tms-space-5);
+}
+
+.timeline-day-header {
+  gap: var(--tms-space-3);
+  margin-bottom: var(--tms-space-3);
+}
+
+.day-badge {
+  padding: 2px var(--tms-space-3);
+  border-radius: var(--tms-radius-pill);
+  background-color: var(--tms-brand-primary);
+  color: var(--tms-bg-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.day-date,
+.standalone-amount {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tms-text-primary);
+}
+
+.timeline-rail {
+  list-style: none;
+  margin: 0 0 0 var(--tms-space-3);
+  padding: 0 0 0 var(--tms-space-5);
+  border-left: 2px solid var(--tms-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tms-space-3);
+}
+
+.timeline-entry {
+  position: relative;
+}
+
+.timeline-node {
+  position: absolute;
+  left: calc(var(--tms-space-5) * -1 - 7px);
+  top: var(--tms-space-4);
+  width: 12px;
+  height: 12px;
+  border-radius: var(--tms-radius-pill);
+  background-color: var(--tms-bg-surface);
+  border: 2px solid var(--tms-border-strong);
+
+  &--with-expense {
+    background-color: var(--tms-brand-primary);
+    border-color: var(--tms-brand-primary);
+  }
+}
+
+.timeline-card,
+.activity-item {
+  padding: var(--tms-space-4);
+}
+
+.activity-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--tms-space-3);
+}
+
+.activity-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.timeline-time,
+.activity-time,
+.activity-location,
+.standalone-date,
+.standalone-subtitle,
+.standalone-empty {
+  font-size: 0.75rem;
+  color: var(--tms-text-muted);
+}
+
+.activity-time,
+.activity-location,
+.linked-expense-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tms-space-1);
+
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.activity-location {
+  display: flex;
+  margin-bottom: var(--tms-space-2);
+}
+
+.activity-title {
+  margin: var(--tms-space-1) 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tms-text-primary);
+}
+
+.activity-description {
+  margin: 0 0 var(--tms-space-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--tms-text-secondary);
+}
+
+.duration-pill,
+.category-pill,
+.linked-expense-badge {
+  padding: 2px var(--tms-space-2);
+  border-radius: var(--tms-radius-pill);
+  background-color: var(--tms-bg-surface);
+  border: 1px solid var(--tms-border-subtle);
+  font-size: 0.75rem;
+}
+
+.linked-expense-badge {
+  flex-wrap: wrap;
+  font-weight: 600;
+  color: var(--tms-brand-primary);
+}
+
+.standalone-expenses-section {
+  margin-top: var(--tms-space-5);
+  padding: var(--tms-space-4);
+}
+
+.standalone-header {
+  margin-bottom: var(--tms-space-3);
+}
+
+.standalone-item {
+  padding: var(--tms-space-2) var(--tms-space-3);
+  border-radius: var(--tms-radius-md);
+  background-color: var(--tms-bg-surface);
+  border: 1px solid var(--tms-border-subtle);
+  font-size: 0.875rem;
+}

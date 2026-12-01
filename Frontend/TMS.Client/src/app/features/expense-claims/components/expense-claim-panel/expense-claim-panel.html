@@ -1,20 +1,22 @@
 @if (isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading expense claim" />
-}
-
-@if (errorMessage()) {
-  <div class="error-banner" role="alert">
-    <span>{{ errorMessage() }}</span>
-    <button mat-stroked-button type="button" (click)="loadClaim()">Retry</button>
-  </div>
-} @else if (!isLoading() && !claim()) {
+  <app-skeleton-loader variant="table" [rows]="4" label="Loading expense claim" />
+} @else if (errorMessage()) {
+  <app-error-banner
+    class="panel-error"
+    title="Unable to load expense claim"
+    [message]="errorMessage()!"
+    (retry)="loadClaim()"
+  />
+} @else if (!claim()) {
   <app-empty-state
     icon="receipt_long"
     title="No expense claim started for this trip"
     [message]="
       canCreateClaim()
         ? 'Create an expense claim to log trip expenses and upload receipts.'
-        : 'Expense claims can only be created for trips in Approved status.'
+        : tripStatus() === TravelRequestStatus.Completed
+          ? 'This trip is marked Completed. New expense claims can only be started while a trip is in Approved status.'
+          : 'Expense claims can only be created for trips in Approved status.'
     "
   >
     @if (canCreateClaim()) {
@@ -25,7 +27,7 @@
         [disabled]="isBusy()"
         (click)="createClaim()"
       >
-        <mat-icon>add</mat-icon>
+        <mat-icon aria-hidden="true">add</mat-icon>
         Start Expense Claim
       </button>
     }
@@ -34,10 +36,10 @@
   <div class="claim-header">
     <div class="claim-meta">
       <div class="claim-title-row">
-        <h3 class="claim-title">Expense Claim #{{ currentClaim.id }}</h3>
+        <h3 class="claim-title tms-tabular">Expense Claim #{{ currentClaim.id }}</h3>
         <app-status-chip [status]="toClaimStatus(currentClaim.status)" />
       </div>
-      <div class="claim-dates">
+      <div class="claim-dates tms-tabular">
         Created {{ currentClaim.createdAtUtc | date: 'mediumDate' }}
         @if (currentClaim.submittedAtUtc) {
           · Submitted {{ currentClaim.submittedAtUtc | date: 'medium' }}
@@ -53,7 +55,7 @@
           [disabled]="isBusy()"
           (click)="openAddItemDialog()"
         >
-          <mat-icon>add</mat-icon>
+          <mat-icon aria-hidden="true">add</mat-icon>
           Add Item
         </button>
         <button
@@ -69,29 +71,44 @@
     </div>
   </div>
 
-  <div class="totals-strip">
-    <div class="total-box">
-      <span class="total-label">Overall Claim Total</span>
-      <strong class="total-value">{{ overallTotal() | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
-    </div>
-    <div class="total-box">
-      <span class="total-label">Expense Items</span>
-      <strong class="total-value">{{ currentClaim.expenseItems.length }}</strong>
-    </div>
-    @if (dailySummaries().length > 0) {
-      <div class="daily-breakdown">
-        <span class="total-label">Daily Totals</span>
-        <div class="daily-chips">
-          @for (day of dailySummaries(); track day.date) {
-            <span class="daily-chip">
-              {{ day.date | date: 'MMM d' }}:
-              <strong>{{ day.total | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
-            </span>
-          }
-        </div>
-      </div>
-    }
+  <div class="claim-kpi-grid">
+    <app-kpi-card
+      label="Total Claimed"
+      [value]="formatInr(overallTotal())"
+      icon="payments"
+    />
+    <app-kpi-card
+      label="Receipt Count"
+      [value]="totalReceiptCount()"
+      icon="receipt_long"
+    />
+    <app-kpi-card
+      label="Expense Items"
+      [value]="currentClaim.expenseItems.length"
+      icon="format_list_bulleted"
+    />
+    <app-kpi-card
+      label="Claim Status"
+      [value]="claimStatusLabel()"
+      icon="verified_user"
+      [tabular]="false"
+    />
   </div>
+
+  @if (dailySummaries().length > 0) {
+    <div class="daily-breakdown-card">
+      <span class="breakdown-title">Daily Spend Breakdown</span>
+      <div class="daily-chips">
+        @for (day of dailySummaries(); track day.date) {
+          <span class="daily-chip">
+            <span>{{ formatDateOnly(day.date) | date: 'MMM d' }}:</span>
+            <strong class="tms-tabular">{{ formatInr(day.total) }}</strong>
+            <span class="daily-count tms-tabular">({{ day.count }})</span>
+          </span>
+        }
+      </div>
+    </div>
+  }
 
   @if (currentClaim.expenseItems.length === 0) {
     <app-empty-state
@@ -116,18 +133,44 @@
       <table mat-table [dataSource]="currentClaim.expenseItems" class="tms-table">
         <ng-container matColumnDef="expenseDate">
           <th mat-header-cell *matHeaderCellDef>Date</th>
-          <td mat-cell *matCellDef="let item">{{ item.expenseDate | date: 'mediumDate' }}</td>
+          <td mat-cell *matCellDef="let item" class="cell-nowrap tms-tabular">
+            {{ formatDateOnly(item.expenseDate) | date: 'mediumDate' }}
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="description">
           <th mat-header-cell *matHeaderCellDef>Description</th>
-          <td mat-cell *matCellDef="let item">{{ item.description }}</td>
+          <td mat-cell *matCellDef="let item">
+            <div class="item-desc-primary">{{ item.description }}</div>
+            @if (getActivityTitle(item.travelActivityId); as actTitle) {
+              <div class="item-assoc-badge item-assoc-badge--linked">
+                <mat-icon aria-hidden="true">link</mat-icon>
+                <span>{{ actTitle }}</span>
+              </div>
+            } @else if (item.travelActivityId != null) {
+              <div class="item-assoc-badge item-assoc-badge--linked tms-tabular">
+                <mat-icon aria-hidden="true">link</mat-icon>
+                <span>Activity #{{ item.travelActivityId }}</span>
+              </div>
+            } @else {
+              <div class="item-assoc-badge item-assoc-badge--standalone">
+                <span>Standalone Expense</span>
+              </div>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef>Category</th>
+          <td mat-cell *matCellDef="let item" class="cell-nowrap">
+            <span class="category-pill">{{ formatCategory(item.category) }}</span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="amount">
-          <th mat-header-cell *matHeaderCellDef>Amount</th>
-          <td mat-cell *matCellDef="let item" class="amount-cell">
-            {{ item.amount | currency: 'INR' : 'symbol' : '1.2-2' }}
+          <th mat-header-cell *matHeaderCellDef class="col-right">Amount</th>
+          <td mat-cell *matCellDef="let item" class="col-right">
+            <span class="cell-nowrap tms-tabular amount-cell">{{ formatInr(item.amount) }}</span>
           </td>
         </ng-container>
 
@@ -143,21 +186,31 @@
                       mat-icon-button
                       type="button"
                       class="receipt-icon-btn"
+                      [disabled]="isViewingReceipt(receipt.id)"
                       (click)="viewReceipt(item, receipt)"
                       [matTooltip]="'View ' + receipt.fileName"
                       aria-label="View receipt"
                     >
-                      <mat-icon>visibility</mat-icon>
+                      @if (isViewingReceipt(receipt.id)) {
+                        <mat-spinner [diameter]="16" aria-hidden="true" />
+                      } @else {
+                        <mat-icon aria-hidden="true">visibility</mat-icon>
+                      }
                     </button>
                     <button
                       mat-icon-button
                       type="button"
                       class="receipt-icon-btn"
+                      [disabled]="isDownloadingReceipt(receipt.id)"
                       (click)="downloadReceipt(item, receipt)"
                       [matTooltip]="'Download ' + receipt.fileName"
                       aria-label="Download receipt"
                     >
-                      <mat-icon>download</mat-icon>
+                      @if (isDownloadingReceipt(receipt.id)) {
+                        <mat-spinner [diameter]="16" aria-hidden="true" />
+                      } @else {
+                        <mat-icon aria-hidden="true">download</mat-icon>
+                      }
                     </button>
                     @if (isEditable()) {
                       <button
@@ -172,7 +225,7 @@
                         [matTooltip]="'Delete ' + receipt.fileName"
                         [attr.aria-label]="'Delete receipt ' + receipt.fileName"
                       >
-                        <mat-icon>delete_outline</mat-icon>
+                        <mat-icon aria-hidden="true">delete_outline</mat-icon>
                       </button>
                     }
                   </div>
@@ -192,7 +245,7 @@
                   [disabled]="uploadingItemId() === item.id || deletingReceiptId() !== null || isBusy()"
                   (click)="fileInput.click()"
                 >
-                  <mat-icon>upload_file</mat-icon>
+                  <mat-icon aria-hidden="true">upload_file</mat-icon>
                   {{ uploadingItemId() === item.id ? 'Uploading...' : 'Attach' }}
                 </button>
               }
@@ -213,7 +266,7 @@
                   [disabled]="isBusy()"
                   (click)="openEditItemDialog(item)"
                 >
-                  <mat-icon>edit</mat-icon>
+                  <mat-icon aria-hidden="true">edit</mat-icon>
                 </button>
                 <button
                   mat-icon-button
@@ -224,7 +277,7 @@
                   [disabled]="isBusy()"
                   (click)="confirmDeleteItem(item)"
                 >
-                  <mat-icon>delete_outline</mat-icon>
+                  <mat-icon aria-hidden="true">delete_outline</mat-icon>
                 </button>
               </div>
             } @else {

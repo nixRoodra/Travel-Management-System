@@ -60,6 +60,60 @@ export enum ExpenseClaimReviewDecision {
   ResubmissionRequested = 3,
 }
 
+export enum TravelPolicyType {
+  MaxEstimatedCost = 1,
+  AllowedFlightClass = 2,
+  AllowedTrainClass = 3,
+}
+
+export enum ExpenseCategory {
+  Food = 1,
+  Stay = 2,
+  Transport = 3,
+  Miscellaneous = 4,
+}
+
+export const EXPENSE_CATEGORY_OPTIONS: readonly { value: ExpenseCategory; label: string }[] = [
+  { value: ExpenseCategory.Food, label: 'Food' },
+  { value: ExpenseCategory.Stay, label: 'Stay' },
+  { value: ExpenseCategory.Transport, label: 'Transport' },
+  { value: ExpenseCategory.Miscellaneous, label: 'Miscellaneous' },
+];
+
+export function formatExpenseCategory(category?: ExpenseCategory | null): string {
+  if (category == null) return '—';
+  return EXPENSE_CATEGORY_OPTIONS.find((o) => o.value === category)?.label ?? 'Unknown';
+}
+
+export const TRAVEL_POLICY_TYPE_OPTIONS: readonly {
+  value: TravelPolicyType;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: TravelPolicyType.MaxEstimatedCost,
+    label: 'Maximum Estimated Cost',
+    description:
+      'Caps the maximum estimated travel cost (in INR) permitted for matching travel requests.',
+  },
+  {
+    value: TravelPolicyType.AllowedFlightClass,
+    label: 'Allowed Flight Class',
+    description:
+      'Restricts the maximum flight cabin class employees in the applicable grade can request.',
+  },
+  {
+    value: TravelPolicyType.AllowedTrainClass,
+    label: 'Allowed Train Class',
+    description:
+      'Restricts the maximum train coach class employees in the applicable grade can request.',
+  },
+];
+
+export function formatTravelPolicyType(type: TravelPolicyType): string {
+  return TRAVEL_POLICY_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? 'Unknown';
+}
+
 export const TRAVEL_MODE_OPTIONS: readonly { value: TravelMode; label: string }[] = [
   { value: TravelMode.Flight, label: 'Flight' },
   { value: TravelMode.Train, label: 'Train' },

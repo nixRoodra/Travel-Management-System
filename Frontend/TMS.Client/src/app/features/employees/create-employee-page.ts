@@ -1,23 +1,30 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
+import { ErrorBanner } from '../../shared/components/error-banner/error-banner';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { SkeletonLoader } from '../../shared/components/skeleton-loader/skeleton-loader';
 import { extractApiErrorMessage } from '../../shared/utilities/http-error.util';
+import { nonWhitespaceRequired } from '../../shared/utilities/validators.util';
 import {
   DepartmentOption,
   EmployeeDto,
@@ -33,12 +40,16 @@ import { EmployeesService } from './employees.service';
     RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
+    MatDividerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
+    MatTooltipModule,
     PageHeader,
+    SkeletonLoader,
+    ErrorBanner,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './create-employee-page.html',
@@ -49,6 +60,7 @@ export class CreateEmployeePage implements OnInit {
   private readonly employeesService = inject(EmployeesService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isLoadingLookups = signal(false);
   protected readonly isSubmitting = signal(false);
@@ -77,13 +89,13 @@ export class CreateEmployeePage implements OnInit {
   });
 
   protected readonly form = this.fb.group({
-    fullName: ['', [Validators.required, Validators.maxLength(100)]],
+    fullName: ['', [nonWhitespaceRequired, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     password: ['', [Validators.required, Validators.minLength(8)]],
-    employeeCode: ['', [Validators.required, Validators.maxLength(30)]],
+    employeeCode: ['', [nonWhitespaceRequired, Validators.maxLength(30)]],
     roleId: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
     departmentId: this.fb.control<number | null>(1, [Validators.required, Validators.min(1)]),
-    designation: ['', [Validators.required, Validators.maxLength(100)]],
+    designation: ['', [nonWhitespaceRequired, Validators.maxLength(100)]],
     gradeId: this.fb.control<number>(1, [Validators.required, Validators.min(1)]),
     managerId: this.fb.control<number | null>(null),
   });
@@ -94,11 +106,16 @@ export class CreateEmployeePage implements OnInit {
 
   protected loadLookups(): void {
     this.isLoadingLookups.set(true);
+    this.errorMessage.set(null);
+
     forkJoin({
       roles: this.employeesService.getRoles(),
       employees: this.employeesService.getAll(),
     })
-      .pipe(finalize(() => this.isLoadingLookups.set(false)))
+      .pipe(
+        finalize(() => this.isLoadingLookups.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: ({ roles, employees }) => {
           this.roles.set(roles);
@@ -158,10 +175,15 @@ export class CreateEmployeePage implements OnInit {
         gradeId: raw.gradeId,
         managerId: raw.managerId,
       })
-      .pipe(finalize(() => this.isSubmitting.set(false)))
+      .pipe(
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (created) => {
-          this.notifications.success(`Created employee ${created.fullName} (${created.employeeCode}).`);
+          this.notifications.success(
+            `Created employee ${created.fullName} (${created.employeeCode}).`,
+          );
           void this.router.navigateByUrl('/admin/employees');
         },
         error: (error: unknown) => {

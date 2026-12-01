@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReimbursementStatus } from '../../shared/models/tms-enums.model';
@@ -61,5 +61,46 @@ describe('FinanceReimbursementsPage', () => {
 
     expect(recordPayment).toHaveBeenCalledWith(4, 'ACH-9001');
     expect(getPending).toHaveBeenCalledTimes(2);
+  });
+
+  it('navigates on valid Open by ID lookup and shows error toast on invalid ID', async () => {
+    const notifications = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+
+    TestBed.configureTestingModule({
+      imports: [FinanceReimbursementsPage],
+      providers: [
+        provideRouter([]),
+        {
+          provide: FinanceReimbursementsService,
+          useValue: { getPending: () => of(samplePending), recordPayment: vi.fn() },
+        },
+        {
+          provide: MatDialog,
+          useValue: { open: vi.fn() },
+        },
+        {
+          provide: NotificationService,
+          useValue: notifications,
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(FinanceReimbursementsPage);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+
+    const comp = fixture.componentInstance as unknown as {
+      lookupId: { set: (value: string) => void };
+      lookupById: () => void;
+    };
+
+    comp.lookupId.set('12');
+    comp.lookupById();
+    expect(navigateSpy).toHaveBeenCalledWith(['/finance/reimbursements', 12]);
+
+    comp.lookupId.set('-3');
+    comp.lookupById();
+    expect(notifications.error).toHaveBeenCalledWith('Enter a valid positive reimbursement ID.');
   });
 });

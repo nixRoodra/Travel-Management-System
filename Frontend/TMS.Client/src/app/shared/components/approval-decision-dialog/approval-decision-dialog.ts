@@ -3,13 +3,17 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { nonWhitespaceRequired } from '../../utilities/validators.util';
 
 export interface ApprovalDecisionDialogData {
   title: string;
   subtitle?: string;
   confirmLabel: string;
+  cancelLabel?: string;
   confirmColor?: 'primary' | 'warn';
+  icon?: string;
   commentsRequired: boolean;
   commentsLabel?: string;
   commentsPlaceholder?: string;
@@ -24,16 +28,24 @@ export interface ApprovalDecisionDialogData {
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
+    <div class="dialog-header">
+      <div class="dialog-icon-badge" [class.dialog-icon-badge--warn]="data.confirmColor === 'warn'">
+        <mat-icon aria-hidden="true">{{
+          data.icon ?? (data.confirmColor === 'warn' ? 'gavel' : 'task_alt')
+        }}</mat-icon>
+      </div>
+      <h2 mat-dialog-title class="dialog-title">{{ data.title }}</h2>
+    </div>
 
     <form [formGroup]="form" (ngSubmit)="onConfirm()" novalidate>
       <mat-dialog-content class="dialog-body">
         @if (data.subtitle) {
-          <p class="dialog-subtitle">{{ data.subtitle }}</p>
+          <p class="dialog-subtitle tms-tabular">{{ data.subtitle }}</p>
         }
 
         <mat-form-field appearance="outline" class="comments-field">
@@ -55,8 +67,10 @@ export interface ApprovalDecisionDialogData {
         </mat-form-field>
       </mat-dialog-content>
 
-      <mat-dialog-actions align="end">
-        <button mat-button type="button" (click)="dialogRef.close(null)">Cancel</button>
+      <mat-dialog-actions align="end" class="dialog-actions">
+        <button mat-button type="button" (click)="dialogRef.close(null)">
+          {{ data.cancelLabel ?? 'Keep Decision Pending' }}
+        </button>
         <button mat-flat-button [color]="data.confirmColor ?? 'primary'" type="submit">
           {{ data.confirmLabel }}
         </button>
@@ -64,24 +78,65 @@ export interface ApprovalDecisionDialogData {
     </form>
   `,
   styles: `
-    .dialog-body {
-      min-width: 360px;
-      padding-top: 4px;
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      gap: var(--tms-space-3);
+      padding: var(--tms-space-4) var(--tms-space-6) var(--tms-space-2);
+    }
 
-      @media (max-width: 479.98px) {
-        min-width: auto;
+    .dialog-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--tms-radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background-color: var(--tms-bg-subtle);
+      color: var(--tms-brand-primary);
+      border: 1px solid var(--tms-border-subtle);
+
+      &--warn {
+        background-color: var(--tms-status-rejected-bg);
+        color: var(--tms-status-rejected-fg);
+        border-color: var(--tms-status-rejected-border);
+      }
+    }
+
+    .dialog-title {
+      margin: 0;
+      padding: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--tms-text-primary);
+    }
+
+    .dialog-body {
+      min-width: 380px;
+      padding-top: var(--tms-space-2);
+
+      @media (max-width: 599.98px) {
+        min-width: 0;
+        width: 100%;
       }
     }
 
     .dialog-subtitle {
       margin: 0 0 var(--tms-space-4);
       font-size: 0.875rem;
+      font-weight: 400;
       color: var(--tms-text-secondary);
-      line-height: 1.45;
+      line-height: 1.5;
     }
 
     .comments-field {
       width: 100%;
+    }
+
+    .dialog-actions {
+      gap: var(--tms-space-2);
     }
   `,
 })
@@ -97,7 +152,7 @@ export class ApprovalDecisionDialog {
     comments: [
       '',
       this.data.commentsRequired
-        ? [Validators.required, Validators.maxLength(this.maxLength)]
+        ? [nonWhitespaceRequired, Validators.maxLength(this.maxLength)]
         : [Validators.maxLength(this.maxLength)],
     ],
   });
