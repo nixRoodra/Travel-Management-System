@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   EMPTY,
@@ -23,6 +24,7 @@ import {
   combineLatest,
   filter,
   finalize,
+  forkJoin,
   map,
   of,
   startWith,
@@ -33,6 +35,7 @@ import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/conf
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { ErrorBanner } from '../../../../shared/components/error-banner/error-banner';
 import { KpiCard } from '../../../../shared/components/kpi-card/kpi-card';
+import { ReceiptViewerDialog } from '../../../../shared/components/receipt-viewer-dialog/receipt-viewer-dialog';
 import { SkeletonLoader } from '../../../../shared/components/skeleton-loader/skeleton-loader';
 import {
   ExpenseCategory,
@@ -47,6 +50,7 @@ import { ExpenseItemDialog } from '../../../expense-claims/components/expense-it
 import {
   ExpenseItemDto,
   ExpenseItemUpsertPayload,
+  ExpenseReceiptDto,
 } from '../../../expense-claims/expense-claim.models';
 import { ExpenseClaimService } from '../../../expense-claims/expense-claim.service';
 import { TravelActivityDto } from '../../travel-activity.models';
@@ -64,15 +68,19 @@ export interface ItineraryDayGroup {
 }
 
 const MS_PER_DAY = 86_400_000;
+const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf'];
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-travel-activities-panel',
   standalone: true,
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
+    MatProgressSpinnerModule,
     MatTooltipModule,
     EmptyState,
     ErrorBanner,
@@ -105,6 +113,9 @@ export class TravelActivitiesPanel {
 
   protected readonly isLoading = signal(false);
   protected readonly isBusy = signal(false);
+  protected readonly uploadingItemId = signal<number | null>(null);
+  protected readonly deletingReceiptId = signal<number | null>(null);
+  protected readonly viewingReceiptIds = signal<ReadonlySet<number>>(new Set());
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly activities = signal<TravelActivityDto[]>([]);
   protected readonly viewMode = signal<'timeline' | 'list'>('timeline');
@@ -278,6 +289,11 @@ export class TravelActivitiesPanel {
                     category: result.expense.category,
                     travelActivityId: created.id,
                   }),
+                ),
+                switchMap((item) =>
+                  this.uploadReceiptsForItem$(item.id, result.expense.receiptFiles).pipe(
+                    map(() => item),
+                  ),
                 ),
                 map((item) => ({
                   activity: { ...created, expenseItemId: item.id },
@@ -516,6 +532,141 @@ export class TravelActivitiesPanel {
       });
   }
 
+  protected isViewingReceipt(receiptId: number): boolean {
+    return this.viewingReceiptIds().has(receiptId);
+  }
+
+  protected onReceiptFileSelected(item: ExpenseItemDto, event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
+    if (!file || !this.canManageExpense()) {
+      return;
+    }
+
+    const lowerName = file.name.toLowerCase();
+    if (!ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext))) {
+      this.notifications.error('Only JPG, JPEG, PNG, and PDF files are allowed.');
+      return;
+    }
+    if (file.size <= 0 || file.size > MAX_RECEIPT_BYTES) {
+      this.notifications.error('Receipt file must be between 1 byte and 5 MB.');
+      return;
+    }
+
+    this.uploadingItemId.set(item.id);
+    this.expenseClaimService
+      .uploadReceipt(this.travelRequestId(), item.id, file)
+      .pipe(
+        finalize(() => this.uploadingItemId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (receipt) => {
+          this.expenseChanged.emit();
+          this.notifications.success(`Uploaded "${receipt.fileName}".`);
+        },
+        error: (error: unknown) => {
+          this.notifications.error(extractApiErrorMessage(error, 'Failed to upload receipt.'));
+        },
+      });
+  }
+
+  protected viewReceipt(item: ExpenseItemDto, receipt: ExpenseReceiptDto): void {
+    if (this.isViewingReceipt(receipt.id)) {
+      return;
+    }
+
+    this.setReceiptViewing(receipt.id, true);
+    this.expenseClaimService
+      .downloadReceipt(this.travelRequestId(), item.id, receipt.id)
+      .pipe(
+        finalize(() => this.setReceiptViewing(receipt.id, false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (response) => {
+          if (!response.body) {
+            this.notifications.error('Receipt file was empty.');
+            return;
+          }
+          this.dialog.open(ReceiptViewerDialog, {
+            width: '90vw',
+            maxWidth: '860px',
+            data: {
+              fileName: receipt.fileName,
+              blob: response.body,
+            },
+          });
+        },
+        error: (error: unknown) => {
+          this.notifications.error(extractApiErrorMessage(error, 'Failed to open receipt.'));
+        },
+      });
+  }
+
+  protected confirmDeleteReceipt(item: ExpenseItemDto, receipt: ExpenseReceiptDto): void {
+    if (!this.canManageExpense()) {
+      return;
+    }
+
+    const ref = this.dialog.open(ConfirmDialog, {
+      width: '420px',
+      data: {
+        title: 'Delete Receipt',
+        message: `Delete receipt "${receipt.fileName}" from "${item.description}"?`,
+        confirmLabel: 'Delete Receipt',
+        cancelLabel: 'Keep Receipt',
+        confirmColor: 'warn',
+      },
+    });
+
+    ref
+      .afterClosed()
+      .pipe(
+        filter((confirmed): confirmed is true => confirmed === true),
+        switchMap(() => {
+          this.deletingReceiptId.set(receipt.id);
+          return this.expenseClaimService
+            .deleteReceipt(this.travelRequestId(), item.id, receipt.id)
+            .pipe(finalize(() => this.deletingReceiptId.set(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.expenseChanged.emit();
+          this.notifications.success(`Deleted "${receipt.fileName}".`);
+        },
+        error: (error: unknown) => {
+          this.notifications.error(extractApiErrorMessage(error, 'Failed to delete receipt.'));
+        },
+      });
+  }
+
+  private setReceiptViewing(receiptId: number, active: boolean): void {
+    this.viewingReceiptIds.update((current) => {
+      const next = new Set(current);
+      if (active) {
+        next.add(receiptId);
+      } else {
+        next.delete(receiptId);
+      }
+      return next;
+    });
+  }
+
+  private uploadReceiptsForItem$(
+    expenseItemId: number,
+    files: readonly File[],
+  ): Observable<unknown> {
+    if (files.length === 0) {
+      return of(null);
+    }
+    const tripId = this.travelRequestId();
+    return forkJoin(files.map((file) => this.expenseClaimService.uploadReceipt(tripId, expenseItemId, file)));
+  }
+
   private ensureDraftClaim$(): Observable<unknown> {
     if (this.claimStatus() !== null) {
       return of(null);
@@ -541,6 +692,9 @@ export class TravelActivitiesPanel {
 
       if (existingExpense) {
         return this.expenseClaimService.updateItem(tripId, existingExpense.id, payload).pipe(
+          switchMap((item) =>
+            this.uploadReceiptsForItem$(item.id, expenseForm.receiptFiles).pipe(map(() => item)),
+          ),
           map((item) => ({
             activity: { ...updated, expenseItemId: item.id },
             expenseSynced: true,
@@ -550,6 +704,9 @@ export class TravelActivitiesPanel {
 
       return this.ensureDraftClaim$().pipe(
         switchMap(() => this.expenseClaimService.addItem(tripId, payload)),
+        switchMap((item) =>
+          this.uploadReceiptsForItem$(item.id, expenseForm.receiptFiles).pipe(map(() => item)),
+        ),
         map((item) => ({
           activity: { ...updated, expenseItemId: item.id },
           expenseSynced: true,
