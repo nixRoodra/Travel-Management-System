@@ -195,6 +195,7 @@
                       <span>·</span>
                       <strong>{{ formatInr(linked.amount) }}</strong>
                     </span>
+                    <ng-container *ngTemplateOutlet="receiptControls; context: { $implicit: linked }" />
                   </div>
                 } @else if (activity.expenseItemId !== null) {
                   <div class="linked-expense-row">
@@ -237,9 +238,12 @@
           }
 
           @if (getLinkedExpense(activity); as linked) {
-            <div class="linked-expense-badge tms-tabular">
-              <mat-icon aria-hidden="true">receipt_long</mat-icon>
-              <span>{{ formatCategory(linked.category) }} · {{ linked.description }} · {{ formatInr(linked.amount) }}</span>
+            <div class="linked-expense-row">
+              <div class="linked-expense-badge tms-tabular">
+                <mat-icon aria-hidden="true">receipt_long</mat-icon>
+                <span>{{ formatCategory(linked.category) }} · {{ linked.description }} · {{ formatInr(linked.amount) }}</span>
+              </div>
+              <ng-container *ngTemplateOutlet="receiptControls; context: { $implicit: linked }" />
             </div>
           } @else if (activity.expenseItemId !== null) {
             <div class="linked-expense-badge tms-tabular">
@@ -327,12 +331,15 @@
     <ul class="standalone-list">
       @for (exp of standaloneExpenses(); track exp.id) {
         <li class="standalone-item">
-          <div class="standalone-item-meta">
-            <span class="standalone-date tms-tabular">
-              {{ formatDateOnly(exp.expenseDate) | date: 'mediumDate' }}
-            </span>
-            <span class="category-pill">{{ formatCategory(exp.category) }}</span>
-            <span class="standalone-desc">{{ exp.description }}</span>
+          <div class="standalone-item-main">
+            <div class="standalone-item-meta">
+              <span class="standalone-date tms-tabular">
+                {{ formatDateOnly(exp.expenseDate) | date: 'mediumDate' }}
+              </span>
+              <span class="category-pill">{{ formatCategory(exp.category) }}</span>
+              <span class="standalone-desc">{{ exp.description }}</span>
+            </div>
+            <ng-container *ngTemplateOutlet="receiptControls; context: { $implicit: exp }" />
           </div>
           <strong class="standalone-amount tms-tabular">{{ formatInr(exp.amount) }}</strong>
         </li>
@@ -340,3 +347,61 @@
     </ul>
   }
 </section>
+
+<ng-template #receiptControls let-item>
+  <div class="itinerary-receipts-row">
+    @for (receipt of item.receipts; track receipt.id) {
+      <span class="itinerary-receipt-chip">
+        <button
+          type="button"
+          class="receipt-chip-view"
+          [disabled]="isViewingReceipt(receipt.id)"
+          [matTooltip]="'Preview ' + receipt.fileName"
+          (click)="viewReceipt(item, receipt)"
+        >
+          @if (isViewingReceipt(receipt.id)) {
+            <mat-spinner diameter="12" aria-hidden="true" />
+          } @else {
+            <mat-icon aria-hidden="true">description</mat-icon>
+          }
+          <span>{{ receipt.fileName }}</span>
+        </button>
+        @if (canManageExpense()) {
+          <button
+            type="button"
+            class="receipt-chip-remove"
+            [disabled]="deletingReceiptId() === receipt.id"
+            [attr.aria-label]="'Delete ' + receipt.fileName"
+            (click)="confirmDeleteReceipt(item, receipt)"
+          >
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        }
+      </span>
+    }
+
+    @if (canManageExpense()) {
+      <input
+        #receiptFileInput
+        type="file"
+        hidden
+        accept=".jpg,.jpeg,.png,.pdf"
+        (change)="onReceiptFileSelected(item, $event)"
+      />
+      <button
+        mat-stroked-button
+        type="button"
+        class="tms-btn-compact receipt-upload-btn"
+        [disabled]="uploadingItemId() === item.id || isBusy()"
+        (click)="receiptFileInput.click()"
+      >
+        @if (uploadingItemId() === item.id) {
+          <mat-spinner diameter="14" aria-hidden="true" />
+        } @else {
+          <mat-icon aria-hidden="true">attach_file</mat-icon>
+        }
+        <span>{{ item.receipts.length > 0 ? 'Add Receipt' : 'Upload Receipt' }}</span>
+      </button>
+    }
+  </div>
+</ng-template>

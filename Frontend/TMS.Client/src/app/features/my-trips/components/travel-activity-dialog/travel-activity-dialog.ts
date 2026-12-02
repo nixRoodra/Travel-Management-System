@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -15,6 +15,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import {
@@ -43,8 +44,12 @@ export interface TravelActivityDialogResult {
     description: string;
     category: ExpenseCategory;
     amount: number;
+    receiptFiles: File[];
   };
 }
+
+const ALLOWED_RECEIPT_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf'];
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 
 function splitIsoDateTime(iso: string): { date: Date; time: string } {
   const parsed = new Date(iso);
@@ -95,6 +100,7 @@ const activityWindowValidator: ValidatorFn = (
     MatDatepickerModule,
     MatDividerModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
   ],
@@ -311,6 +317,62 @@ const activityWindowValidator: ValidatorFn = (
                   }
                 </mat-form-field>
               </div>
+
+              <div class="receipt-upload-block">
+                <div class="receipt-upload-header">
+                  <input
+                    #receiptInput
+                    type="file"
+                    hidden
+                    multiple
+                    accept=".jpg,.jpeg,.png,.pdf"
+                    (change)="onReceiptFilesSelected($event)"
+                  />
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="receiptInput.click()"
+                  >
+                    <mat-icon aria-hidden="true">attach_file</mat-icon>
+                    Attach Receipt
+                  </button>
+                  <span class="receipt-hint">JPG, PNG, or PDF (max 5 MB)</span>
+                </div>
+
+                @if (receiptError()) {
+                  <p class="range-error" role="alert">{{ receiptError() }}</p>
+                }
+
+                @if (data.linkedExpense?.receipts?.length) {
+                  <div class="receipt-chip-row">
+                    @for (existing of data.linkedExpense!.receipts; track existing.id) {
+                      <span class="receipt-pill">
+                        <mat-icon aria-hidden="true">description</mat-icon>
+                        <span>{{ existing.fileName }}</span>
+                      </span>
+                    }
+                  </div>
+                }
+
+                @if (pendingReceiptFiles().length > 0) {
+                  <div class="receipt-chip-row">
+                    @for (file of pendingReceiptFiles(); track $index) {
+                      <span class="receipt-pill receipt-pill--new">
+                        <mat-icon aria-hidden="true">upload_file</mat-icon>
+                        <span>{{ file.name }}</span>
+                        <button
+                          type="button"
+                          class="receipt-remove-btn"
+                          [attr.aria-label]="'Remove ' + file.name"
+                          (click)="removePendingReceipt($index)"
+                        >
+                          <mat-icon aria-hidden="true">close</mat-icon>
+                        </button>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
             </div>
           }
         </div>
@@ -377,6 +439,69 @@ const activityWindowValidator: ValidatorFn = (
       display: flex;
       flex-direction: column;
       gap: var(--tms-space-2);
+    }
+
+    .receipt-upload-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tms-space-2);
+    }
+
+    .receipt-upload-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--tms-space-2);
+    }
+
+    .receipt-hint {
+      font-size: 0.75rem;
+      color: var(--tms-text-muted);
+    }
+
+    .receipt-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--tms-space-1);
+    }
+
+    .receipt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--tms-space-1);
+      padding: 2px var(--tms-space-2);
+      border-radius: var(--tms-radius-pill);
+      border: 1px solid var(--tms-border-subtle);
+      background-color: var(--tms-bg-subtle);
+      font-size: 0.75rem;
+      color: var(--tms-text-primary);
+
+      mat-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+        color: var(--tms-text-secondary);
+      }
+
+      &--new {
+        border-color: var(--tms-brand-primary-border);
+        background-color: var(--tms-brand-primary-soft);
+      }
+    }
+
+    .receipt-remove-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      color: var(--tms-text-muted);
+
+      &:hover {
+        color: var(--tms-danger-fg);
+      }
     }
 
     .expense-fields {
@@ -459,6 +584,41 @@ export class TravelActivityDialog {
     });
   }
 
+  protected readonly pendingReceiptFiles = signal<File[]>([]);
+  protected readonly receiptError = signal<string | null>(null);
+
+  protected onReceiptFilesSelected(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    const files = Array.from(inputEl.files ?? []);
+    inputEl.value = '';
+    if (files.length === 0) {
+      return;
+    }
+
+    this.receiptError.set(null);
+    const valid: File[] = [];
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      if (!ALLOWED_RECEIPT_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+        this.receiptError.set('Only JPG, JPEG, PNG, and PDF files are allowed.');
+        continue;
+      }
+      if (file.size <= 0 || file.size > MAX_RECEIPT_BYTES) {
+        this.receiptError.set('Each receipt file must be between 1 byte and 5 MB.');
+        continue;
+      }
+      valid.push(file);
+    }
+
+    if (valid.length > 0) {
+      this.pendingReceiptFiles.update((curr) => [...curr, ...valid]);
+    }
+  }
+
+  protected removePendingReceipt(index: number): void {
+    this.pendingReceiptFiles.update((curr) => curr.filter((_, i) => i !== index));
+  }
+
   protected onSave(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -489,6 +649,7 @@ export class TravelActivityDialog {
         description: raw.expenseDescription.trim() || raw.title.trim(),
         category: raw.expenseCategory,
         amount: raw.expenseAmount ?? 0,
+        receiptFiles: expenseEnabled ? this.pendingReceiptFiles() : [],
       },
     });
   }
